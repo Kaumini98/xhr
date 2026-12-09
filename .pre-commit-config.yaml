@@ -1,0 +1,21 @@
+# Runs before every `git commit`. Install once with: make install
+# Uses the tool versions from uv.lock, so hooks match `make lint` exactly.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (app/core, app/tools)
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
