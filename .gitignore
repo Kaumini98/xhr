@@ -24,3 +24,6 @@ coverage.xml
 .vscode/
 .idea/
 .DS_Store
+
+# Generated test results (CI uploads them; the .md report may be committed)
+reports/*.xml

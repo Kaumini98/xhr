@@ -1,0 +1,76 @@
+# CI pipeline (T0.6): lint, type check, tests with coverage, and a test report by test ID.
+# Runs on every push and every pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Throwaway databases for integration tests (used from T0.2 onwards).
+    # The password below is a dummy for this temporary container, not a real secret.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: xhr
+          POSTGRES_PASSWORD: xhr_ci_only
+          POSTGRES_DB: xhr_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U xhr"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql://xhr:xhr_ci_only@localhost:5432/xhr_test
+      REDIS_URL: redis://localhost:6379/0
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies from uv.lock
+        run: uv sync --locked
+
+      - name: Lint and type check (ruff + mypy)
+        run: make lint
+
+      - name: Run tests with coverage
+        run: make test PYTEST_ARGS="--junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml"
+
+      # The steps below run even when tests fail, so the report shows what broke.
+      - name: Build the phase test report
+        if: ${{ !cancelled() && hashFiles('reports/junit.xml') != '' }}
+        run: |
+          uv run python tools/ci_report.py --phase 0 \
+            --junit reports/junit.xml --coverage reports/coverage.xml \
+            --out reports/phase-0-test-report.md
+          cat reports/phase-0-test-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-0-test-report
+          path: |
+            reports/phase-0-test-report.md
+            reports/junit.xml
+            reports/coverage.xml
+          if-no-files-found: warn
