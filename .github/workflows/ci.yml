@@ -56,13 +56,13 @@ jobs:
         run: make test PYTEST_ARGS="--junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml"
 
       # The steps below run even when tests fail, so the report shows what broke.
+      # Also fails the run if any test was skipped (template: "Skipped must be 0").
       - name: Build the phase test report
         if: ${{ !cancelled() && hashFiles('reports/junit.xml') != '' }}
         run: |
           uv run python tools/ci_report.py --phase 0 \
             --junit reports/junit.xml --coverage reports/coverage.xml \
             --out reports/phase-0-test-report.md
-          cat reports/phase-0-test-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the test report
         if: ${{ !cancelled() }}

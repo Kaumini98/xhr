@@ -1,6 +1,12 @@
 from pathlib import Path
 
-from tools.ci_report import build_report, parse_test_id, read_coverage, read_junit
+from tools.ci_report import (
+    build_report,
+    parse_test_id,
+    read_coverage,
+    read_junit,
+    skipped_tests,
+)
 
 JUNIT = """<?xml version="1.0" encoding="utf-8"?>
 <testsuites><testsuite name="pytest" tests="4">
@@ -39,3 +45,10 @@ def test_T0_6_report_lists_test_ids_and_coverage(tmp_path: Path) -> None:
     assert "| P0-U1 | Unit | Fail | 0.02s |" in report
     assert "no ID (`test_without_an_id`) | - | Skipped" in report
     assert "Access, privacy and security tests: 1 run, 0 failed." in report
+
+
+def test_T0_6_skipped_tests_are_reported_so_ci_fails(tmp_path: Path) -> None:
+    junit = tmp_path / "junit.xml"
+    junit.write_text(JUNIT, encoding="utf-8")
+
+    assert skipped_tests(read_junit(junit)) == ["test_without_an_id"]

@@ -144,7 +144,13 @@ def build_report(phase: str, results: list[Result], coverage: str) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
+def skipped_tests(results: list[Result]) -> list[str]:
+    """Return the names of skipped tests. The template says this must be empty."""
+    return [r.name for r in results if r.result == "Skipped"]
+
+
+def main() -> int:
+    """Write the report. Return 1 (CI fails) if any test was skipped, else 0."""
     parser = argparse.ArgumentParser(description="Build the phase test report.")
     parser.add_argument("--phase", required=True, help="Phase number, e.g. 0")
     parser.add_argument("--junit", type=Path, required=True, help="pytest JUnit XML file")
@@ -152,11 +158,23 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Markdown file to write")
     args = parser.parse_args()
 
-    report = build_report(args.phase, read_junit(args.junit), read_coverage(args.coverage))
+    results = read_junit(args.junit)
+    report = build_report(args.phase, results, read_coverage(args.coverage))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")
     print(f"Wrote {args.out}")
 
+    # On GitHub, also show the report on the run's Summary page.
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(report)
+
+    # The report is written first, so a skipped test is still visible in it.
+    if skipped := skipped_tests(results):
+        print(f"ERROR: {len(skipped)} test(s) skipped; skipped must be 0: {', '.join(skipped)}")
+        return 1
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
