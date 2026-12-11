@@ -13,8 +13,8 @@ up: ## Start the stack (Docker Compose comes in T0.2)
 down: ## Stop the stack (Docker Compose comes in T0.2)
 	@echo "make down: added in T0.2"
 
-test: ## Run all tests with coverage
-	uv run pytest --cov=app --cov-report=term-missing
+test: ## Run all tests with coverage (CI adds extra options via PYTEST_ARGS)
+	uv run pytest --cov=app --cov-report=term-missing $(PYTEST_ARGS)
 
 lint: ## Check style, formatting and types
 	uv run ruff check .
