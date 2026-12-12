@@ -7,11 +7,14 @@ install: ## Install dependencies and the git pre-commit hook
 	uv sync
 	uv run pre-commit install
 
-up: ## Start the stack (Docker Compose comes in T0.2)
-	@echo "make up: added in T0.2"
+.env: ## Create .env from .env.example if it does not exist yet
+	cp .env.example .env
 
-down: ## Stop the stack (Docker Compose comes in T0.2)
-	@echo "make down: added in T0.2"
+up: .env ## Start API, PostgreSQL and Redis; wait until all are healthy
+	docker compose up --build --detach --wait
+
+down: ## Stop the stack (data is kept; add -v by hand to delete it)
+	docker compose down
 
 test: ## Run all tests with coverage (CI adds extra options via PYTEST_ARGS)
 	uv run pytest --cov=app --cov-report=term-missing $(PYTEST_ARGS)

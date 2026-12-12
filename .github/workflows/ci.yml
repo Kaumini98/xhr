@@ -9,32 +9,12 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
-    # Throwaway databases for integration tests (used from T0.2 onwards).
-    # The password below is a dummy for this temporary container, not a real secret.
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: xhr
-          POSTGRES_PASSWORD: xhr_ci_only
-          POSTGRES_DB: xhr_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U xhr"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-
+    # Integration tests (e.g. P0-I2) start their own throwaway PostgreSQL and Redis
+    # with testcontainers, using the runner's Docker. No CI service containers needed.
     env:
       APP_ENV: test
-      DATABASE_URL: postgresql://xhr:xhr_ci_only@localhost:5432/xhr_test
-      REDIS_URL: redis://localhost:6379/0
 
     steps:
       - name: Check out the code
@@ -51,6 +31,22 @@ jobs:
 
       - name: Lint and type check (ruff + mypy)
         run: make lint
+
+      # T0.2: the Docker image builds and `make up` brings API, Postgres and Redis up healthy.
+      # `make up` creates .env from .env.example (placeholder values only).
+      - name: Start the stack with make up and check /health
+        id: stack
+        run: |
+          make up
+          curl --fail --silent --show-error http://localhost:8000/health
+
+      - name: Show container logs if the stack failed
+        if: ${{ failure() && steps.stack.outcome == 'failure' }}
+        run: docker compose logs
+
+      - name: Stop the stack with make down
+        if: ${{ always() && steps.stack.outcome != 'skipped' }}
+        run: make down
 
       - name: Run tests with coverage
         run: make test PYTEST_ARGS="--junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml"

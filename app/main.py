@@ -3,15 +3,26 @@
 Run locally with: uv run uvicorn app.main:app --reload
 """
 
-from fastapi import FastAPI
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Response, status
+
+from app.core.config import Settings, get_settings
+from app.core.health import run_checks
 
 app = FastAPI(title="XHR", version="0.1.0")
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    """Report that the API process is running.
+async def health(
+    response: Response, settings: Annotated[Settings, Depends(get_settings)]
+) -> dict[str, Any]:
+    """Report the API status and each dependency (postgres, redis).
 
-    T0.2 will extend this to also check PostgreSQL and Redis.
+    Returns 200 when everything is "ok", and 503 when any dependency is "down".
     """
-    return {"status": "ok"}
+    checks = await run_checks(settings)
+    healthy = all(result == "ok" for result in checks.values())
+    if not healthy:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return {"status": "ok" if healthy else "unhealthy", "checks": checks}
