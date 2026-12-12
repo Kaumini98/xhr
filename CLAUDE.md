@@ -13,7 +13,7 @@ Python 3.12 (managed with uv), FastAPI, Pydantic v2, PostgreSQL 16, Redis 7, Doc
 - Every test function includes its test ID: e.g. `def test_P0_U1_valid_signature_accepted()`.
 - Synthetic data only. Never log PINs, full phone numbers, NIC, bank accounts or pay amounts (mask them).
 - Secrets only in `.env`; commit `.env.example` with names, no real values. `.env` must be in .gitignore.
-- ruff for lint/format, mypy on app/core and app/tools, type hints on public functions.
+- ruff for lint/format, mypy on app/core, app/tools and app/channel, type hints on public functions.
 - New dependency: pin the version, permissive licence only (MIT/Apache-2.0/BSD), and tell me why.
 - Keep changes small (under ~400 lines per task).
 - Commit messages: Conventional Commits (feat:, fix:, test:, docs:, chore:, ci:).
