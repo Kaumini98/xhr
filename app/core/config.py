@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
     # How long /health waits for each dependency before calling it "down".
     health_timeout_seconds: float = Field(default=2.0, gt=0)
+    # The only browser origin (scheme://host:port) allowed to call the API (CORS).
+    web_origin: str = "http://localhost:5173"
+    # Largest request body accepted, in bytes; bigger requests get HTTP 413.
+    max_request_bytes: int = Field(default=65536, gt=0)
 
 
 @lru_cache
