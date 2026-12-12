@@ -7,10 +7,12 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Response, status
 
+from app.channel.router import router as webhook_router
 from app.core.config import Settings, get_settings
 from app.core.health import run_checks
 
 app = FastAPI(title="XHR", version="0.1.0")
+app.include_router(webhook_router)
 
 
 @app.get("/health")

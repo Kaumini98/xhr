@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     # How long /health waits for each dependency before calling it "down".
     health_timeout_seconds: float = Field(default=2.0, gt=0)
 
+    # WhatsApp Cloud API (Meta). While the token/secret are empty, /webhook rejects everything.
+    wa_verify_token: SecretStr = SecretStr("")
+    wa_app_secret: SecretStr = SecretStr("")
+    wa_access_token: SecretStr = SecretStr("")
+    wa_phone_number_id: str = ""
+    wa_api_version: str = "v21.0"
+
 
 @lru_cache
 def get_settings() -> Settings:
