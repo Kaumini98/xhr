@@ -98,12 +98,13 @@ All three are **Proposed** and wait for the senior.
 | --- | --- | --- | --- | --- |
 | 1 | No Phase 0 PR is merged; `main` has no code or CI | High | Review and merge in order: #1, #2, #3, #5, #6, #7, then T0.7 | Reviewer |
 | 2 | Scope change is not confirmed in writing | High | Written confirmation, then mark 0001 Accepted | Senior |
-| 3 | `redis:7` is now Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (BSD), already accepted in Plan.pdf; see 0003 | Senior decides, Kaumini does it |
-| 4 | `main` is not protected, as the plan requires; GitHub Free does not offer it for private repos | Medium | Paid GitHub plan or company repo; until then, never push to `main` directly | Senior |
-| 5 | The `web` container runs Vite's development server | Medium | Serve the built files before any real deployment (T7.11) | Kaumini |
-| 6 | Setup not tried on a clean Windows + WSL2 machine | Medium | Ask someone to follow the README before the gate | Kaumini |
-| 7 | Task board is not up to date | Low | Update `XHR_Task_Board.xlsx` | Kaumini |
-| 8 | Old WhatsApp leftovers: empty `app/channel/` folder, branches `T0.3-webhook` and `T0.4-dedupe` | Low | Delete after the gate | Kaumini |
+| 3 | `redis:7` is now Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). Not changed in this PR; waiting for the senior, see 0003 | Senior decides, Kaumini does it |
+| 4 | `main` is not protected (free plan): Plan.pdf requires it, but GitHub Free does not offer it for private repos | Medium | Paid GitHub plan or company repo; until then, never push to `main` directly | Senior |
+| 5 | Phase 0 is late: planned 3 days, ran 8 to 15 Dec | Medium | Tell the senior now, as Plan.pdf asks when a phase is more than 2 days late. Agree to move a named task to the backlog or use days from the final week | Kaumini and senior |
+| 6 | The `web` container runs Vite's development server | Medium | Serve the built files before any real deployment (T7.11) | Kaumini |
+| 7 | Setup not tried on a clean Windows + WSL2 machine | Medium | Ask someone to follow the README before the gate | Kaumini |
+| 8 | Task board is not up to date | Low | Update `XHR_Task_Board.xlsx` | Kaumini |
+| 9 | Old WhatsApp leftovers: empty `app/channel/` folder, branches `T0.3-webhook` and `T0.4-dedupe` | Low | Delete after the gate | Kaumini |
 
 ## 8. Estimates against actuals
 | Task | Estimate (days) | Actual (days) | Why different |
