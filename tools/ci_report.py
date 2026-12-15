@@ -1,4 +1,6 @@
-"""Build the phase test report (sections 1-4) from pytest's JUnit XML and coverage XML.
+"""Build the phase test report (sections 1-4) from JUnit XML files and coverage XML.
+
+JUnit XML comes from pytest (backend) and Vitest (web app); pass one or more files.
 
 CI runs this after the tests (see .github/workflows/ci.yml). You can also run it locally:
 
@@ -63,7 +65,7 @@ def parse_test_id(name: str) -> tuple[str, str]:
 
 
 def read_junit(path: Path) -> list[Result]:
-    """Read every <testcase> from a pytest JUnit XML file."""
+    """Read every <testcase> from a JUnit XML file (pytest or Vitest)."""
     results = []
     for case in ET.parse(path).getroot().iter("testcase"):
         if case.find("failure") is not None or case.find("error") is not None:
@@ -76,6 +78,12 @@ def read_junit(path: Path) -> list[Result]:
         test_id, test_type = parse_test_id(name)
         duration = float(case.get("time", "0") or 0)
         results.append(Result(test_id, test_type, outcome, duration, name))
+    return sorted(results, key=lambda r: (r.test_id, r.name))
+
+
+def read_all_junit(paths: list[Path]) -> list[Result]:
+    """Read several JUnit files (e.g. pytest and Vitest) into one sorted list."""
+    results = [r for path in paths for r in read_junit(path)]
     return sorted(results, key=lambda r: (r.test_id, r.name))
 
 
@@ -153,12 +161,14 @@ def main() -> int:
     """Write the report. Return 1 (CI fails) if any test was skipped, else 0."""
     parser = argparse.ArgumentParser(description="Build the phase test report.")
     parser.add_argument("--phase", required=True, help="Phase number, e.g. 0")
-    parser.add_argument("--junit", type=Path, required=True, help="pytest JUnit XML file")
+    parser.add_argument(
+        "--junit", type=Path, nargs="+", required=True, help="JUnit XML file(s): pytest, Vitest"
+    )
     parser.add_argument("--coverage", type=Path, required=True, help="coverage XML file")
     parser.add_argument("--out", type=Path, required=True, help="Markdown file to write")
     args = parser.parse_args()
 
-    results = read_junit(args.junit)
+    results = read_all_junit(args.junit)
     report = build_report(args.phase, results, read_coverage(args.coverage))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")

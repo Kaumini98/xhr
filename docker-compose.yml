@@ -1,4 +1,4 @@
-# Local stack: API + PostgreSQL 16 + Redis 7. Start with `make up`, stop with `make down`.
+# Local stack: web app + API + PostgreSQL 16 + Redis 7. Start with `make up`, stop with `make down`.
 # Values come from .env (copy of .env.example). No database tables are created here.
 services:
   api:
@@ -15,6 +15,22 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  web:
+    build: ./web
+    environment:
+      # The browser runs on your computer, so it reaches the API through localhost, not "api".
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      # The container always listens on 5173; WEB_ORIGIN in .env must match the host port.
+      - "127.0.0.1:${WEB_HOST_PORT:-5173}:5173"
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   postgres:
     image: postgres:16

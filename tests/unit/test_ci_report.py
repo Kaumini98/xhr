@@ -3,6 +3,7 @@ from pathlib import Path
 from tools.ci_report import (
     build_report,
     parse_test_id,
+    read_all_junit,
     read_coverage,
     read_junit,
     skipped_tests,
@@ -52,3 +53,26 @@ def test_T0_6_skipped_tests_are_reported_so_ci_fails(tmp_path: Path) -> None:
     junit.write_text(JUNIT, encoding="utf-8")
 
     assert skipped_tests(read_junit(junit)) == ["test_without_an_id"]
+
+
+VITEST_JUNIT = """<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="1">
+  <testsuite name="src/App.test.tsx" tests="1">
+    <testcase classname="src/App.test.tsx" name="test_T0_4_shows_down_when_api_unhealthy"
+      time="0.005"></testcase>
+  </testsuite>
+</testsuites>
+"""
+
+
+def test_T0_4_report_merges_pytest_and_vitest_junit(tmp_path: Path) -> None:
+    pytest_junit = tmp_path / "junit.xml"
+    vitest_junit = tmp_path / "web-junit.xml"
+    pytest_junit.write_text(JUNIT, encoding="utf-8")
+    vitest_junit.write_text(VITEST_JUNIT, encoding="utf-8")
+
+    results = read_all_junit([pytest_junit, vitest_junit])
+
+    assert len(results) == 5
+    assert [r.test_id for r in results if r.name.startswith("test_T0_4")] == ["T0.4"]
+    assert "| T0.4 | Task check | Pass | 0.01s |" in build_report("0", results, "n/a")
