@@ -1,0 +1,56 @@
+# 0003: Licences outside MIT, Apache-2.0 and BSD
+
+Date: 2026-12-15 | Status: Accepted | Phase: 0 | Task: T0.2, T0.4, T0.5
+
+Evidence of approval: senior's written reply, 15 Dec. It accepts the licences in this record and
+the switch from `redis:7` to Valkey.
+
+## Context
+The project rule allows only MIT, Apache-2.0 and BSD. Every package we chose directly follows
+it, but some of those packages bring in others with different licences. The test browser and
+the Redis image also fall outside the list. This is a developer's summary, not legal advice.
+
+**What we found** (installed packages checked on 2026-12-15)
+
+| Licence | What | Comes from | Ships with the app? |
+| --- | --- | --- | --- |
+| ISC | 11 npm packages, e.g. `semver`, `picocolors`, `flatted` | ESLint, Vite, jsdom, React plugin | No, tools only |
+| BlueOak-1.0.0 | 3 npm packages: `minimatch`, `lru-cache` 11, `@isaacs/nonrecursive-glob-match` | ESLint, jsdom | No, tools only |
+| CC-BY-4.0 | `caniuse-lite` (browser data) | React plugin for Vite | No, tools only |
+| MPL-2.0 | `certifi` | httpx, testcontainers | No, tests only |
+| MPL-2.0 | `pathspec` | mypy | No, tools only |
+| PSF-2.0 | `distlib` | pre-commit | No, tools only |
+| PSF-2.0 | `typing_extensions` | FastAPI, Pydantic | **Yes**, in the API image |
+| Mostly BSD (Chromium), LGPL (FFmpeg) | Playwright's test browser | Playwright download | No, tests only |
+| RSALv2 or SSPLv1, not BSD | `redis:7` image, now version 7.4.12 | Docker Compose | **Yes**, runs as a service |
+
+Redis changed its licence from version 7.4. The `redis` Python package is separate, and is MIT.
+
+## Options considered
+| Option | For | Against | Evidence |
+| --- | --- | --- | --- |
+| A. Keep the strict list, no exceptions | Simplest rule | We would have to replace ESLint, jsdom, the React plugin, mypy, pre-commit, httpx, Pydantic and FastAPI | Dependency trees (`npm ls`, `uv tree`) show each of these brings in a listed package |
+| B. Allow ISC, BlueOak-1.0.0 and PSF-2.0 anywhere; allow CC-BY-4.0, MPL-2.0 and the Playwright browser for tools and tests only; decide Redis separately | Keeps our tools; stricter for what we ship | Someone must check licences when packages change | Of 231 installed npm packages, 216 are on the list and 15 are not. All 15 are tools. `typing_extensions` is the only exception found in the API's runtime packages |
+| C. Allow any open-source licence | No checking | Could let in licences with duties the company does not want, such as GPL | Not measured. Goes against the reason for the rule |
+
+**Redis image**
+
+| Option | For | Against | Evidence |
+| --- | --- | --- | --- |
+| R1. Keep `redis:7` | No work | Licence is not on the list, and limits offering Redis to others as a service | Image reports version 7.4.12; P0-I2 passes |
+| R2. Switch to Valkey | BSD licence; Plan.pdf already accepts it | Image and tests must be changed and checked | Not tried yet. Today we use only the `PING` command, so the change should be small |
+| R3. Pin Redis 7.2 | BSD licence; same product | Older version that will stop getting fixes | Not tried |
+
+## Decision
+Option B for packages and the test browser, and R2 (Valkey) for the Redis image. The switch to
+Valkey is approved but not done yet; it comes in a follow-up PR.
+
+## Consequences
+- Easier: we keep the standard tools and have a written rule for new packages.
+- Harder: each new package needs its indirect licences checked too.
+- Watch: `certifi` would ship with the app if `httpx` becomes a runtime package. The LLM
+  client in T1.1 might need that.
+
+## Revisit when
+A new licence appears, a tools-only package starts to ship with the app, or the company gives
+its own licence list.
