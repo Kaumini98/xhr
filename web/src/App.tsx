@@ -1,6 +1,7 @@
-// The first page: the app name and the API health. The chat page comes in T0.5.
+// The first page: the app name, the API health and the chat.
 import { useEffect, useState } from "react";
 import { getHealth, type Health } from "./api";
+import Chat from "./Chat";
 
 const MESSAGES: Record<Health, string> = {
   ok: "ok",
@@ -20,6 +21,7 @@ export default function App() {
     <main>
       <h1>XHR</h1>
       <p role="status">API health: {health === null ? "checking…" : MESSAGES[health]}</p>
+      <Chat />
     </main>
   );
 }

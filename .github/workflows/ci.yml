@@ -40,6 +40,10 @@ jobs:
       - name: Install web packages from package-lock.json
         run: make web-install
 
+      # --with-deps also installs the Linux libraries the browser needs.
+      - name: Install the Playwright test browser (Chromium)
+        run: cd web && npx playwright install --with-deps chromium
+
       - name: Lint and type check (ruff + mypy, ESLint + Prettier + tsc)
         run: make lint
 
@@ -53,14 +57,20 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/health
           curl --fail --silent --show-error --output /dev/null http://localhost:5173/
 
-      # `make test` = these two steps. They are separate so Python tests still run
-      # (and appear in the report) when a web test fails.
+      # `make test` = the next three steps. They are separate so the later tests still run
+      # (and appear in the report) when an earlier one fails.
       - name: Run web app tests (Vitest)
         run: make web-test VITEST_ARGS="--reporter=default --reporter=junit --outputFile.junit=../reports/web-junit.xml"
 
       - name: Run Python tests with coverage (pytest)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: make py-test PYTEST_ARGS="--junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml"
+
+      - name: Run browser tests (Playwright)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ github.workspace }}/reports/e2e-junit.xml
+        run: make web-e2e E2E_ARGS="--reporter=list,junit"
 
       - name: Show container logs if the stack failed
         if: ${{ failure() && steps.stack.outcome == 'failure' }}
@@ -73,10 +83,11 @@ jobs:
       # The steps below run even when tests fail, so the report shows what broke.
       # Also fails the run if any test was skipped (template: "Skipped must be 0").
       - name: Build the phase test report
-        if: ${{ !cancelled() && hashFiles('reports/junit.xml') != '' && hashFiles('reports/web-junit.xml') != '' }}
+        if: ${{ !cancelled() && hashFiles('reports/junit.xml') != '' && hashFiles('reports/web-junit.xml') != '' && hashFiles('reports/e2e-junit.xml') != '' }}
         run: |
           uv run python tools/ci_report.py --phase 0 \
-            --junit reports/junit.xml reports/web-junit.xml --coverage reports/coverage.xml \
+            --junit reports/junit.xml reports/web-junit.xml reports/e2e-junit.xml \
+            --coverage reports/coverage.xml \
             --out reports/phase-0-test-report.md
 
       - name: Upload the test report
@@ -88,5 +99,6 @@ jobs:
             reports/phase-0-test-report.md
             reports/junit.xml
             reports/web-junit.xml
+            reports/e2e-junit.xml
             reports/coverage.xml
           if-no-files-found: warn

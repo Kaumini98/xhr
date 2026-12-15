@@ -1,7 +1,7 @@
-.PHONY: help install up down test lint format py-test web-install web-lint web-test web-format
+.PHONY: help install up down test lint format py-test web-install web-lint web-test web-format web-e2e e2e-install
 
 help: ## Show the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 install: web-install ## Install dependencies (Python and web) and the git pre-commit hook
 	uv sync
@@ -16,7 +16,7 @@ up: .env ## Start web app, API, PostgreSQL and Redis; wait until all are healthy
 down: ## Stop the stack (data is kept; add -v by hand to delete it)
 	docker compose down
 
-test: web-test py-test ## Run all tests: web app (Vitest) and Python (pytest)
+test: web-test py-test web-e2e ## Run all tests: Vitest, pytest and the browser test (Playwright)
 
 py-test: ## Python: run pytest with coverage (CI adds extra options via PYTEST_ARGS)
 	uv run pytest --cov=app --cov-report=term-missing $(PYTEST_ARGS)
@@ -43,3 +43,9 @@ web-test: ## Web: run Vitest tests (CI adds extra options via VITEST_ARGS)
 
 web-format: ## Web: auto-fix formatting and lint issues
 	cd web && npm run format
+
+e2e-install: ## Web: download the test browser for Playwright (needed once)
+	cd web && npx playwright install chromium
+
+web-e2e: ## Web: run browser tests; skipped if the stack is not running (CI uses E2E_ARGS)
+	cd web && npm run e2e -- $(E2E_ARGS)
