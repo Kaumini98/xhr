@@ -17,6 +17,7 @@ __pycache__/
 # Web app (installed packages and build output)
 web/node_modules/
 web/dist/
+web/test-results/
 
 # Coverage
 .coverage

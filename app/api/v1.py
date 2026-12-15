@@ -1,14 +1,37 @@
 """Version 1 of the REST API. Every endpoint here is served under /api/v1."""
 
+from typing import Annotated
+
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
 APP_NAME = "XHR"
 APP_VERSION = "0.1.0"
 
+# Keep in step with MAX_MESSAGE_LENGTH in web/src/api.ts.
+MAX_MESSAGE_LENGTH = 1000
+
 router = APIRouter(prefix="/api/v1")
+
+
+class ChatRequest(BaseModel):
+    """What the web app sends: 1 to 1000 characters, not only spaces."""
+
+    # The pattern means "contains at least one character that is not a space".
+    message: Annotated[str, Field(min_length=1, max_length=MAX_MESSAGE_LENGTH, pattern=r"\S")]
+
+
+class ChatReply(BaseModel):
+    reply: str
 
 
 @router.get("/version")
 async def version() -> dict[str, str]:
     """Name and version of the running API."""
     return {"name": APP_NAME, "version": APP_VERSION}
+
+
+@router.post("/chat")
+async def chat(body: ChatRequest) -> ChatReply:
+    """Echo the message back (Phase 0). Never log the message: it can be personal."""
+    return ChatReply(reply=body.message)

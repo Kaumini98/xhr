@@ -11,6 +11,7 @@ export default defineConfig({
     host: true, // listen on all addresses, so Docker can forward the port
   },
   test: {
+    include: ["src/**/*.test.{ts,tsx}"], // e2e/ holds browser tests, run by Playwright
     environment: "jsdom", // a pretend browser page inside Node
     setupFiles: ["./src/test-setup.ts"],
     // CI passes --reporter=junit --outputFile=... to get JUnit XML for the test report.
