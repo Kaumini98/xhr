@@ -1,0 +1,7 @@
+# Keep installed packages, build output and local files out of the image.
+node_modules
+dist
+coverage
+reports
+.env
+.env.*
