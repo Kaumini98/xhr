@@ -113,7 +113,7 @@ All three are **Proposed** and wait for the senior.
 | T0.2 | 0.5 | 0.5 | - |
 | T0.3 | 0.5 | 0.5 | 0.25 on the dropped webhook and 0.25 on the REST API |
 | T0.4 | 0.5 | 0.5 | - |
-| T0.5 | 0.5 | 0.25 | _To be confirmed by Kaumini_ |
+| T0.5 | 0.5 | 0.25 | T0.3 and T0.4 had already built the error format, the API call helper, CI and the web container, so T0.5 only added one endpoint and one page |
 | T0.6 | 0.25 | 0.5 | Includes 0.25 on 10 Dec for editor setup and planning |
 | T0.7 | 0.25 | 0.1 so far | Not finished |
 
@@ -121,7 +121,9 @@ Total: estimated 3.0, actual 2.85 so far. Tool setup on 8 Dec (1.0 in the sessio
 not in the estimate or this total. By the calendar, the phase was planned for 3 working days
 but ran from 8 to 15 Dec, with work on 8, 9, 10, 11, 12 and 15 Dec.
 
-What I would estimate differently next time: _to be written by Kaumini_
+What I would estimate differently next time: estimate tasks that build on earlier foundations
+lower, and estimate first-time setup (tools, Docker, CI) higher, because setup made Phase 0
+run late.
 
 ## 9. Security and privacy check
 - [x] No secrets in the repository (git history searched for passwords, keys and tokens on

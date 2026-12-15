@@ -84,10 +84,12 @@ developer's computer were not recorded.
 - UAT (testing by real users): not done. Phase 0 has no UAT test.
 - Command-line check on 15 Dec, after `make up`: all four services healthy, `/health` ok,
   `/docs` opens, chat returns "hello", and an empty message gets a 422 error with a request ID.
-- Manual check in a browser by the developer: _to be filled in by Kaumini_
+- Manual browser check: 15 Dec, Kaumini, Chrome on Windows: opened <http://localhost:5173> after
+  `make up`. API health showed ok. Sent "hello" and "nice to meet you"; both were echoed
+  correctly. No problems found.
 
 ## 7. Sign-off
-Developer: _name, date_ | Reviewer: _name, date_
+Developer: Kaumini, 2026-12-15 | Reviewer:
 
 ---
 
