@@ -1,1 +1,121 @@
-# XHR - WhatsApp HR Assistant
+# XHR - web HR assistant
+
+XHR is an HR assistant that workers use in a web browser. The web app (React) talks to
+a REST API (FastAPI), which uses PostgreSQL and Redis.
+
+**Today (Phase 0):** you type a message on the chat page and the API sends the same
+message back. There are no HR answers, logins or database tables yet.
+
+This project is company confidential. Use synthetic (made-up) data only.
+
+## What you need
+
+- **Windows:** WSL2 with Ubuntu, and Docker Desktop with WSL integration turned on.
+  Run every command below inside the Ubuntu terminal, not PowerShell.
+- **Linux:** Docker Engine with the Compose plugin.
+
+Install these too (inside Ubuntu on Windows):
+
+| Tool | Version | Check it |
+| --- | --- | --- |
+| git and make | any recent | `git --version`, `make --version` |
+| [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you) | any recent | `uv --version` |
+| [Node.js](https://nodejs.org/) | 22.12 or newer | `node --version` |
+| Docker Compose | v2 | `docker compose version` |
+
+## Set up from a clean machine
+
+```bash
+git clone https://github.com/Kaumini98/xhr.git
+cd xhr
+cp .env.example .env    # your own settings; git ignores this file
+make install            # Python and web packages, and the pre-commit hook
+make up                 # builds and starts everything, waits until healthy
+```
+
+The repository is private, so git asks you to sign in to GitHub when you clone.
+
+**Port 5432 already in use?** This happens when PostgreSQL is also installed on your
+computer (for example on Windows). Use 5433 instead. Change two lines in `.env`, then
+run `make up` again:
+
+1. Set `POSTGRES_HOST_PORT` to `5433`.
+2. In `DATABASE_URL`, change `localhost:5432` to `localhost:5433`.
+
+## Open it
+
+| What | Address |
+| --- | --- |
+| Web app | <http://localhost:5173> |
+| API docs (try requests in the browser) | <http://localhost:8000/docs> |
+| Health of the API, PostgreSQL and Redis | <http://localhost:8000/health> |
+
+Type `hello` on the web page. You should see `XHR: hello`.
+
+`make down` stops everything and keeps the database data.
+
+## Check your code
+
+```bash
+make lint           # style, formatting and types (Python and web)
+make e2e-install    # once only: downloads the browser used by the browser test
+make up             # P0-I1 and P0-E1 need the running stack
+make test           # all tests: web, Python and browser
+```
+
+- Without `make up`, tests P0-I1 and P0-E1 are **skipped**, not failed. CI does not
+  allow skipped tests, so run `make up` first.
+- P0-I2 starts its own temporary PostgreSQL and Redis, so Docker must be running.
+- If the test browser does not start because Linux libraries are missing, run
+  `cd web && npx playwright install --with-deps chromium`.
+- `make format` fixes most style problems. `make help` lists every command.
+
+All test IDs are listed in [tests/README.md](tests/README.md).
+
+## Environment variables
+
+They live in `.env`. Example values are in [.env.example](.env.example). Never commit `.env`.
+
+| Name | What it is for |
+| --- | --- |
+| `APP_ENV` | Which environment this is: local, test or production |
+| `LOG_LEVEL` | How much the API logs |
+| `POSTGRES_USER` | Database user name |
+| `POSTGRES_PASSWORD` | Database password (secret) |
+| `POSTGRES_DB` | Database name |
+| `API_HOST_PORT` | API port on your computer |
+| `POSTGRES_HOST_PORT` | PostgreSQL port on your computer |
+| `REDIS_HOST_PORT` | Redis port on your computer |
+| `WEB_HOST_PORT` | Web app port on your computer |
+| `DATABASE_URL` | Database address when the API runs outside Docker (secret: holds the password) |
+| `REDIS_URL` | Redis address when the API runs outside Docker |
+| `HEALTH_TIMEOUT_SECONDS` | How long `/health` waits for each service |
+| `WEB_ORIGIN` | The only web address allowed to call the API (CORS) |
+| `VITE_API_URL` | The API address used by the browser |
+| `MAX_REQUEST_BYTES` | Largest request the API accepts |
+
+Some values must match each other:
+
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTGRES_HOST_PORT` with `DATABASE_URL`
+- `REDIS_HOST_PORT` with `REDIS_URL`
+- `WEB_HOST_PORT` with `WEB_ORIGIN`
+- `API_HOST_PORT` with `VITE_API_URL`
+
+The tests do not read `WEB_HOST_PORT` from `.env`. If you change it, run
+`WEB_HOST_PORT=<port> make test`.
+
+## Where things are
+
+| Folder | What is inside |
+| --- | --- |
+| `app/` | The API (Python) |
+| `web/` | The web app (React + TypeScript) |
+| `tests/` | Python tests; web tests are in `web/src/` and `web/e2e/` |
+| `tools/` | Helper scripts, such as the CI test report |
+| `docs/reference/` | Plan, phases, templates and the web change plan |
+| `docs/decisions/` | Why we chose things |
+| `docs/handoff/` | Phase handoff documents and session notes |
+| `docs/templates/` | Empty forms for notes, decisions and reports |
+| `reports/` | Phase test reports |
+
+`docs/reference/web-change-plan.md` wins where it differs from `Plan.pdf` or `Phases.pdf`.

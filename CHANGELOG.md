@@ -1,0 +1,23 @@
+# Changelog
+
+Important changes to XHR, newest first. Task IDs are in brackets.
+
+## Unreleased - Phase 0: Foundations
+
+### Added
+- Repository layout, Python tooling, Makefile and pre-commit hooks (T0.1)
+- Docker Compose stack with the API, PostgreSQL 16 and Redis 7; `/health` checks each one (T0.2)
+- REST API under `/api/v1`: one error format, request IDs, CORS, request size limit and
+  masked logs (T0.3)
+- React web app that shows the API health, started by Docker Compose (T0.4)
+- Echo chat: `POST /api/v1/chat` and a chat page; browser test with Playwright (T0.5)
+- CI pipeline with a test report by test ID (T0.6); web checks added in T0.4
+- README, templates, decision records and handoff documents (T0.7)
+
+### Changed
+- XHR is now a web app instead of a WhatsApp assistant
+  ([decision 0001](docs/decisions/0001-remove-whatsapp-move-to-web-app.md), proposed)
+
+### Removed
+- WhatsApp webhook (old T0.3, PR #4), closed without merging
+- Voice in and voice out, from the project scope

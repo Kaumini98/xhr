@@ -1,7 +1,7 @@
 [project]
 name = "xhr"
 version = "0.1.0"
-description = "XHR - WhatsApp HR assistant"
+description = "XHR - web HR assistant"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [

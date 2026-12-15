@@ -1,0 +1,20 @@
+# Test case list
+
+Every test ID in the project, with the file that automates it. The ID is also in the test's
+name, so `uv run pytest -k P0_U1` runs one ID.
+
+IDs that start with P are the planned tests of a phase. Extra checks for a single task use
+the task ID instead, for example `test_T0_3_...`.
+
+## Phase 0
+
+IDs come from `docs/reference/web-change-plan.md`.
+
+| ID | Type | Title | Given | When | Then | Automated in |
+| --- | --- | --- | --- | --- | --- | --- |
+| P0-U1 | Unit | Chat message is checked | The chat API | An empty, spaces-only, missing or over-long (more than 1000 characters) message is sent | It is refused with a 422 error; exactly 1000 characters is accepted | `tests/unit/test_chat.py` |
+| P0-U2 | Unit | One error format | The API | A request fails (not found, wrong method, bad data, too large, crash) | The error is JSON with a code, message and request ID, and never repeats the data sent | `tests/unit/test_errors.py` |
+| P0-I1 | Integration | Web app runs in Compose | `make up` has run | The web page and its code files are requested | The page loads and the code compiles | `tests/integration/test_web_container.py` |
+| P0-I2 | Integration | Health notices a stopped service | PostgreSQL and Redis are running | One of them is stopped | `/health` answers 503 and names the service that is down | `tests/integration/test_health_dependencies.py` |
+| P0-S1 | Security | Only our web app, only small requests | CORS and the size limit are set | Another website calls the API, or a request is over the limit | The other origin is not allowed; the large request gets 413 | `tests/security/test_api_security.py` |
+| P0-E1 | Conversation | Hello is echoed | `make up` has run | "hello" is typed in a real browser | "XHR: hello" appears in under 3 seconds | `web/e2e/chat.spec.ts` |
