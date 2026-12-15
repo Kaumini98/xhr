@@ -1,6 +1,9 @@
 # 0003: Licences outside MIT, Apache-2.0 and BSD
 
-Date: 2026-12-15 | Status: Proposed (waiting for the senior) | Phase: 0 | Task: T0.2, T0.4, T0.5
+Date: 2026-12-15 | Status: Accepted | Phase: 0 | Task: T0.2, T0.4, T0.5
+
+Evidence of approval: senior's written reply, 15 Dec. It accepts the licences in this record and
+the switch from `redis:7` to Valkey.
 
 ## Context
 The project rule allows only MIT, Apache-2.0 and BSD. Every package we chose directly follows
@@ -39,8 +42,8 @@ Redis changed its licence from version 7.4. The `redis` Python package is separa
 | R3. Pin Redis 7.2 | BSD licence; same product | Older version that will stop getting fixes | Not tried |
 
 ## Decision
-Proposed: option B for packages and the test browser, and R2 (Valkey) for the Redis image.
-Nothing changes until the senior agrees.
+Option B for packages and the test browser, and R2 (Valkey) for the Redis image. The switch to
+Valkey is approved but not done yet; it comes in a follow-up PR.
 
 ## Consequences
 - Easier: we keep the standard tools and have a written rule for new packages.

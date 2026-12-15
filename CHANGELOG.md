@@ -16,7 +16,7 @@ Important changes to XHR, newest first. Task IDs are in brackets.
 
 ### Changed
 - XHR is now a web app instead of a WhatsApp assistant
-  ([decision 0001](docs/decisions/0001-remove-whatsapp-move-to-web-app.md), proposed)
+  ([decision 0001](docs/decisions/0001-remove-whatsapp-move-to-web-app.md))
 
 ### Removed
 - WhatsApp webhook (old T0.3, PR #4), closed without merging

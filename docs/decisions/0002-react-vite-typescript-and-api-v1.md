@@ -1,6 +1,9 @@
 # 0002: React + Vite + TypeScript, and API versioning under /api/v1
 
-Date: 2026-12-15 | Status: Proposed (waiting for the senior) | Phase: 0 | Task: T0.3, T0.4
+Date: 2026-12-15 | Status: Accepted | Phase: 0 | Task: T0.3, T0.4
+
+Evidence of approval: based on the senior's written reply, 15 Dec, confirming "React web app +
+REST API".
 
 ## Context
 The web app (decision [0001](0001-remove-whatsapp-move-to-web-app.md)) needs a frontend

@@ -1,9 +1,9 @@
 # 0001: Remove WhatsApp; move to a React web app and a FastAPI REST API
 
-Date: 2026-12-15 | Status: Proposed | Phase: 0 | Task: T0.3 to T0.5, T0.7
+Date: 2026-12-15 | Status: Accepted | Phase: 0 | Task: T0.3 to T0.5, T0.7
 
-The senior asked for this change verbally. **Written confirmation is pending**; Plan.pdf
-requires scope changes to be agreed in writing. Change the status to Accepted when it arrives.
+Evidence of approval: senior's written reply, 15 Dec. It confirms that WhatsApp is removed and
+that XHR becomes a React web app with a REST API.
 
 ## Context
 The original plan used WhatsApp as the only way to talk to XHR, with voice in Phase 7. The
@@ -30,4 +30,4 @@ Option B: remove WhatsApp and voice, and build a React web app on a FastAPI REST
 - PR #4 was closed without merging. `masking.py` and the logging test were reused.
 
 ## Revisit when
-The senior's written answer differs from this record, or workers cannot use a browser at work.
+Workers cannot use a browser at work.

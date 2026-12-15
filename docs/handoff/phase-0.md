@@ -5,8 +5,8 @@ Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.7 still o
 ## 1. Summary
 A user can open the XHR web page, type a message and see the API send it back. The whole
 system starts with `make up`, and every Phase 0 test passes in CI. **Reviewer, please know
-first: gate G0 is not met yet**, because no Phase 0 pull request is merged into `main`, and
-the move from WhatsApp to a web app is agreed verbally but not in writing.
+first: gate G0 is not met yet**, because no Phase 0 pull request is merged into `main`; the
+senior will review and merge them, and the gate date is still pending.
 
 ## 2. Scope delivered
 Compared with [web-change-plan.md](../reference/web-change-plan.md). "Built" means finished
@@ -85,20 +85,20 @@ Failure during the phase: the first CI runs failed because an action version did
 It was fixed the same day by pinning `v10.4.2`.
 
 ## 6. Decisions
-All three are **Proposed** and wait for the senior.
+All three are **Accepted**, based on the senior's written reply of 15 Dec.
 
 | Record | Decision | Main reason |
 | --- | --- | --- |
-| [0001](../decisions/0001-remove-whatsapp-move-to-web-app.md) | Remove WhatsApp; React web app + REST API | Scope change from the senior (verbal; written confirmation pending) |
+| [0001](../decisions/0001-remove-whatsapp-move-to-web-app.md) | Remove WhatsApp; React web app + REST API | Scope change, confirmed in writing by the senior |
 | [0002](../decisions/0002-react-vite-typescript-and-api-v1.md) | React + Vite + TypeScript; API under `/api/v1` | One app for worker and staff pages; the API can change safely later |
-| [0003](../decisions/0003-indirect-and-tool-licences.md) | Which extra licences are allowed | Our tools bring in licences outside the approved list |
+| [0003](../decisions/0003-indirect-and-tool-licences.md) | Allow the extra licences listed there; switch `redis:7` to Valkey | Our tools bring in licences outside the original list |
 
 ## 7. Known issues and technical debt
 | No. | Issue | Severity | Suggested fix | Owner |
 | --- | --- | --- | --- | --- |
 | 1 | No Phase 0 PR is merged; `main` has no code or CI | High | Review and merge in order: #1, #2, #3, #5, #6, #7, then T0.7 | Reviewer |
-| 2 | Scope change is not confirmed in writing | High | Written confirmation, then mark 0001 Accepted | Senior |
-| 3 | `redis:7` is now Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). Not changed in this PR; waiting for the senior, see 0003 | Senior decides, Kaumini does it |
+| 2 | Gate review date and answers to the six open questions are still pending | High | Senior will give both; Phase 1 waits for them | Senior |
+| 3 | `redis:7` is now Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). Approved on 15 Dec, to be fixed in a follow-up PR; see 0003 | Kaumini |
 | 4 | `main` is not protected (free plan): Plan.pdf requires it, but GitHub Free does not offer it for private repos | Medium | Paid GitHub plan or company repo; until then, never push to `main` directly | Senior |
 | 5 | Phase 0 is late: planned 3 days, ran 8 to 15 Dec | Medium | Tell the senior now, as Plan.pdf asks when a phase is more than 2 days late. Agree to move a named task to the backlog or use days from the final week | Kaumini and senior |
 | 6 | The `web` container runs Vite's development server | Medium | Serve the built files before any real deployment (T7.11) | Kaumini |
@@ -145,7 +145,8 @@ run late.
 - Without a PIN or another check, anyone who knows an Employee ID could read that person's data
 - The open questions below can change T1.2 to T1.5, so starting early risks redoing work
 
-**Questions for the senior.** All six are open, and need answers before Phase 1 starts:
+**Questions for the senior.** All six are still open. The senior will answer them (confirmed
+15 Dec), and Phase 1 needs the answers before it starts:
 1. **Access after registration:** is a PIN (or another check) used each session, so that one
    worker cannot read another's payslip by typing their Employee ID?
 2. **Languages:** do Sinhala, Tamil and Singlish text replies stay, now that voice is removed?
