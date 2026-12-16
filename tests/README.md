@@ -18,3 +18,9 @@ IDs come from `docs/reference/web-change-plan.md`.
 | P0-I2 | Integration | Health notices a stopped service | PostgreSQL and Valkey are running | One of them is stopped | `/health` answers 503 and names the service that is down | `tests/integration/test_health_dependencies.py` |
 | P0-S1 | Security | Only our web app, only small requests | CORS and the size limit are set | Another website calls the API, or a request is over the limit | The other origin is not allowed; the large request gets 413 | `tests/security/test_api_security.py` |
 | P0-E1 | Conversation | Hello is echoed | `make up` has run | "hello" is typed in a real browser | "XHR: hello" appears in under 3 seconds | `web/e2e/chat.spec.ts` |
+
+## Phase 1
+
+T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.py`
+(`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use
+`FakeLLM`.

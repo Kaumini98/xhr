@@ -2,6 +2,17 @@
 
 Important changes to XHR, newest first. Task IDs are in brackets.
 
+## Unreleased - Phase 1: Identity and secure conversation
+
+### Added
+- `LLMClient`: one way to call the language model, with a timeout, retries and a log line for
+  tokens and cost in LKR; `FakeLLM` for tests (T1.1,
+  [decision 0004](docs/decisions/0004-deepseek-for-development.md))
+
+### Changed
+- `httpx` is now installed with the app, not only for tests (T1.1)
+- English only: language detection (T1.5) is removed from the plan
+
 ## Unreleased - Phase 0: Foundations
 
 ### Added

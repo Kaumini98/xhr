@@ -1,5 +1,6 @@
 """Shared test fixtures."""
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -38,3 +39,13 @@ def build_test_app() -> FastAPI:
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(build_test_app())
+
+
+@pytest.fixture(autouse=True)
+def no_real_llm_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail any test that tries to reach the real LLM API (the app's async httpx calls)."""
+
+    async def blocked(self: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        raise RuntimeError("Tests must not call the real LLM API: use FakeLLM or MockTransport")
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", blocked)

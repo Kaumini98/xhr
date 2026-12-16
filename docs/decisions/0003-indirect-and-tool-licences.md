@@ -50,8 +50,9 @@ made on 2026-12-16, pinned to `valkey/valkey:8.1.13`.
   Valkey speaks the same protocol.
 - Easier: we keep the standard tools and have a written rule for new packages.
 - Harder: each new package needs its indirect licences checked too.
-- Watch: `certifi` would ship with the app if `httpx` becomes a runtime package. The LLM
-  client in T1.1 might need that.
+- **Open question (2026-12-16, T1.1):** `httpx` is now a runtime package, so `certifi`
+  (MPL-2.0) ships with the app. This record allows MPL-2.0 only for tools and tests. The
+  senior must approve an exception before the Phase 1 pull request is merged.
 
 ## Revisit when
 A new licence appears, a tools-only package starts to ship with the app, or the company gives
