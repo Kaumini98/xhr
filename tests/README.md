@@ -24,3 +24,6 @@ IDs come from `docs/reference/web-change-plan.md`.
 T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.py`
 (`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use
 `FakeLLM`.
+
+T1.2 has no planned test ID either. Its checks are in `tests/integration/test_database.py`
+(`uv run pytest -k T1_2`) and use a throwaway PostgreSQL.

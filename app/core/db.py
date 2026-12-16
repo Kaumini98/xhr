@@ -1,0 +1,18 @@
+"""Connects to PostgreSQL."""
+
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+
+from app.core.config import Settings
+
+
+def create_engine(settings: Settings) -> AsyncEngine:
+    """Build the database engine (it opens connections when needed).
+
+    The caller closes it with `await engine.dispose()`.
+    """
+    # DATABASE_URL starts with "postgresql://"; SQLAlchemy also needs the driver's name.
+    url = make_url(settings.database_url.get_secret_value()).set(drivername="postgresql+asyncpg")
+    # hide_parameters keeps the values we send (names, phone numbers) out of error messages.
+    # PostgreSQL's own text can still contain them, so log only the type of a database error.
+    return create_async_engine(url, hide_parameters=True)

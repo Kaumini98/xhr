@@ -8,6 +8,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
 - `LLMClient`: one way to call the language model, with a timeout, retries and a log line for
   tokens and cost in LKR; `FakeLLM` for tests (T1.1,
   [decision 0004](docs/decisions/0004-deepseek-for-development.md))
+- Database tables for companies, sections, employees and users, with Alembic migrations
+  (`make migrate`) and 50 fake employees (`make seed`) (T1.2)
 
 ### Changed
 - `httpx` is now installed with the app, not only for tests (T1.1)

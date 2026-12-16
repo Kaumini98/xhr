@@ -1,4 +1,4 @@
-.PHONY: help install up down test lint format py-test web-install web-lint web-test web-format web-e2e e2e-install
+.PHONY: help install up down migrate seed test lint format py-test web-install web-lint web-test web-format web-e2e e2e-install
 
 help: ## Show the available commands
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -15,6 +15,12 @@ up: .env ## Start web app, API, PostgreSQL and Valkey; wait until all are health
 
 down: ## Stop the stack (data is kept; add -v by hand to delete it)
 	docker compose down
+
+migrate: ## Create or update the database tables (run `make up` first)
+	uv run alembic upgrade head
+
+seed: ## Add 50 fake employees to the database (run `make migrate` first)
+	uv run python -m tools.seed_employees
 
 test: web-test py-test web-e2e ## Run all tests: Vitest, pytest and the browser test (Playwright)
 

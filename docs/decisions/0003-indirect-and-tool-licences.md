@@ -21,6 +21,7 @@ the Redis image also fall outside the list. This is a developer's summary, not l
 | MPL-2.0 | `pathspec` | mypy | No, tools only |
 | PSF-2.0 | `distlib` | pre-commit | No, tools only |
 | PSF-2.0 | `typing_extensions` | FastAPI, Pydantic | **Yes**, in the API image |
+| MIT and PSF-2.0 | `greenlet` (added 2026-12-16, T1.2) | SQLAlchemy | **Yes**, in the API image |
 | Mostly BSD (Chromium), LGPL (FFmpeg) | Playwright's test browser | Playwright download | No, tests only |
 | RSALv2 or SSPLv1, not BSD | `redis:7` image, version 7.4.12 (replaced on 2026-12-16) | Docker Compose | **Yes**, runs as a service |
 
