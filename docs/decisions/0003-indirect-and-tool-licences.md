@@ -22,7 +22,7 @@ the Redis image also fall outside the list. This is a developer's summary, not l
 | PSF-2.0 | `distlib` | pre-commit | No, tools only |
 | PSF-2.0 | `typing_extensions` | FastAPI, Pydantic | **Yes**, in the API image |
 | Mostly BSD (Chromium), LGPL (FFmpeg) | Playwright's test browser | Playwright download | No, tests only |
-| RSALv2 or SSPLv1, not BSD | `redis:7` image, now version 7.4.12 | Docker Compose | **Yes**, runs as a service |
+| RSALv2 or SSPLv1, not BSD | `redis:7` image, version 7.4.12 (replaced on 2026-12-16) | Docker Compose | **Yes**, runs as a service |
 
 Redis changed its licence from version 7.4. The `redis` Python package is separate, and is MIT.
 
@@ -38,14 +38,16 @@ Redis changed its licence from version 7.4. The `redis` Python package is separa
 | Option | For | Against | Evidence |
 | --- | --- | --- | --- |
 | R1. Keep `redis:7` | No work | Licence is not on the list, and limits offering Redis to others as a service | Image reports version 7.4.12; P0-I2 passes |
-| R2. Switch to Valkey | BSD licence; Plan.pdf already accepts it | Image and tests must be changed and checked | Not tried yet. Today we use only the `PING` command, so the change should be small |
+| R2. Switch to Valkey | BSD licence; Plan.pdf already accepts it | Image and tests must be changed and checked | Tried on 2026-12-16 with `valkey/valkey:8.1.13` (BSD-3-Clause): P0-I2 and all 55 tests pass, with no change to the API code |
 | R3. Pin Redis 7.2 | BSD licence; same product | Older version that will stop getting fixes | Not tried |
 
 ## Decision
-Option B for packages and the test browser, and R2 (Valkey) for the Redis image. The switch to
-Valkey is approved but not done yet; it comes in a follow-up PR.
+Option B for packages and the test browser, and R2 (Valkey) for the Redis image. The switch was
+made on 2026-12-16, pinned to `valkey/valkey:8.1.13`.
 
 ## Consequences
+- The service name, `REDIS_*` settings and Python `redis` client keep their names, because
+  Valkey speaks the same protocol.
 - Easier: we keep the standard tools and have a written rule for new packages.
 - Harder: each new package needs its indirect licences checked too.
 - Watch: `certifi` would ship with the app if `httpx` becomes a runtime package. The LLM

@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # Integration tests (e.g. P0-I2) start their own throwaway PostgreSQL and Redis
+    # Integration tests (e.g. P0-I2) start their own throwaway PostgreSQL and Valkey
     # with testcontainers, using the runner's Docker. No CI service containers needed.
     env:
       APP_ENV: test
@@ -47,7 +47,7 @@ jobs:
       - name: Lint and type check (ruff + mypy, ESLint + Prettier + tsc)
         run: make lint
 
-      # T0.2/T0.4: the Docker images build and `make up` brings web, API, Postgres and Redis
+      # T0.2/T0.4: the Docker images build and `make up` brings web, API, Postgres and Valkey
       # up healthy. `make up` creates .env from .env.example (placeholder values only).
       # The stack stays up during the tests, so P0-I1 can load the real web page.
       - name: Start the stack with make up and check /health and the web page

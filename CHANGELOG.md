@@ -15,6 +15,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
 - README, templates, decision records and handoff documents (T0.7)
 
 ### Changed
+- Valkey 8.1.13 (BSD) replaces the `redis:7` image, whose licence changed; names and settings
+  stay the same ([decision 0003](docs/decisions/0003-indirect-and-tool-licences.md))
 - XHR is now a web app instead of a WhatsApp assistant
   ([decision 0001](docs/decisions/0001-remove-whatsapp-move-to-web-app.md))
 

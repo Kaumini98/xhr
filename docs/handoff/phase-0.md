@@ -1,6 +1,6 @@
 # Phase 0 handoff: Foundations
 
-Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.7 still open) | Tag: `phase-0-gate` (not created yet)
+Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.1 to T0.7 built, in review) | Tag: `phase-0-gate` (not created yet)
 
 ## 1. Summary
 A user can open the XHR web page, type a message and see the API send it back. The whole
@@ -9,18 +9,19 @@ first: gate G0 is not met yet**, because no Phase 0 pull request is merged into 
 senior will review and merge them, and the gate date is still pending.
 
 ## 2. Scope delivered
-Compared with [web-change-plan.md](../reference/web-change-plan.md). "Built" means finished
-with green CI but not merged, so it does not meet the plan's definition of done.
+Compared with [web-change-plan.md](../reference/web-change-plan.md). "Built, in review"
+means the work is finished and its pull request is open. By the plan's definition of done, a
+task is Done only after it is merged to `main`.
 
 | Task | Status | Note |
 | --- | --- | --- |
-| T0.1 Repo layout and tools | Partly: built, not merged | PR #1. It came before CI; its code is tested by CI in the later PRs |
-| T0.2 Docker Compose and `/health` | Partly: built, not merged | PR #3 |
-| T0.3 REST API skeleton | Partly: built, not merged | PR #5. Replaces the WhatsApp webhook (PR #4, closed) |
-| T0.4 React app scaffold | Partly: built, not merged | PR #6 |
-| T0.5 Echo chat | Partly: built, not merged | PR #7 |
-| T0.6 CI | Partly: built, not merged | PR #2; web checks added in PR #6 |
-| T0.7 Documents and task board | Partly | Documents written; task board not up to date |
+| T0.1 Repo layout and tools | Built, in review (PR #1) | It came before CI; its code is tested by CI in the later PRs |
+| T0.2 Docker Compose and `/health` | Built, in review (PR #3) | Redis replaced by Valkey in PR #9 |
+| T0.3 REST API skeleton | Built, in review (PR #5) | Replaces the WhatsApp webhook (PR #4, closed) |
+| T0.4 React app scaffold | Built, in review (PR #6) | |
+| T0.5 Echo chat | Built, in review (PR #7) | |
+| T0.6 CI | Built, in review (PR #2) | Web checks added in PR #6 |
+| T0.7 Documents and task board | Built, in review (PR #8) | Documents written; task board up to date |
 
 **Gate G0**
 
@@ -37,15 +38,16 @@ flowchart TD
     B["Browser on your computer"] -->|"loads the page, port 5173"| W["web: React app (Vite)"]
     B -->|"/api/v1/chat and /health, port 8000"| A["api: FastAPI"]
     A -->|"health check only"| P[("PostgreSQL 16")]
-    A -->|"health check only"| R[("Redis 7")]
+    A -->|"health check only"| R[("Valkey 8.1 (service name: redis)")]
 ```
 
-- **New services:** `web`, `api`, `postgres` and `redis`, all in `docker-compose.yml`.
+- **New services:** `web`, `api`, `postgres` and `redis` (runs Valkey), all in `docker-compose.yml`.
 - **Endpoints:** `GET /health`, `GET /api/v1/version`, `POST /api/v1/chat`, and `/docs`.
 - **Every request** gets a request ID, then the CORS check, then the 64 KB size limit. Logs
   hide any number of 9 digits or more, and message text is never logged.
 - **Tables, graphs, HR tools, background jobs:** none yet.
 - **Changed from the plan:** WhatsApp, the simulator and voice are removed (decision 0001).
+  Valkey replaces Redis because of its licence (decision 0003).
 
 ## 4. Run, test, demo
 - **Prerequisites and setup:** see the [README](../../README.md). Until the PRs are merged,
@@ -77,7 +79,7 @@ Full report: [reports/phase-0-test-report.md](../../reports/phase-0-test-report.
 | P0-U1 | Unit | Pass | Empty and over-long messages refused |
 | P0-U2 | Unit | Pass | One error format with a request ID |
 | P0-I1 | Integration | Pass | Web app loads in Compose |
-| P0-I2 | Integration | Pass | `/health` notices a stopped PostgreSQL or Redis |
+| P0-I2 | Integration | Pass | `/health` notices a stopped PostgreSQL or Valkey |
 | P0-S1 | Security | Pass | CORS and request size limit |
 | P0-E1 | Conversation | Pass | 0.43 s for the whole test; limit 3 s |
 
@@ -96,14 +98,14 @@ All three are **Accepted**, based on the senior's written reply of 15 Dec.
 ## 7. Known issues and technical debt
 | No. | Issue | Severity | Suggested fix | Owner |
 | --- | --- | --- | --- | --- |
-| 1 | No Phase 0 PR is merged; `main` has no code or CI | High | Review and merge in order: #1, #2, #3, #5, #6, #7, then T0.7 | Reviewer |
+| 1 | No Phase 0 PR is merged; `main` has no code or CI | High | Review and merge in order: #1, #2, #3, #5, #6, #7, #8 (T0.7), then the Valkey PR | Reviewer |
 | 2 | Gate review date and answers to the six open questions are still pending | High | Senior will give both; Phase 1 waits for them | Senior |
-| 3 | `redis:7` is now Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). Approved on 15 Dec, to be fixed in a follow-up PR; see 0003 | Kaumini |
+| 3 | `redis:7` was Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). **Fixed on 16 Dec:** now `valkey/valkey:8.1.13` (BSD-3-Clause); see 0003 | Kaumini |
 | 4 | `main` is not protected (free plan): Plan.pdf requires it, but GitHub Free does not offer it for private repos | Medium | Paid GitHub plan or company repo; until then, never push to `main` directly | Senior |
 | 5 | Phase 0 is late: planned 3 days, ran 8 to 15 Dec | Medium | Tell the senior now, as Plan.pdf asks when a phase is more than 2 days late. Agree to move a named task to the backlog or use days from the final week | Kaumini and senior |
 | 6 | The `web` container runs Vite's development server | Medium | Serve the built files before any real deployment (T7.11) | Kaumini |
 | 7 | Setup not tried on a clean Windows + WSL2 machine | Medium | Ask someone to follow the README before the gate | Kaumini |
-| 8 | Task board is not up to date | Low | Update `XHR_Task_Board.xlsx` | Kaumini |
+| 8 | Task board was not up to date | Low | **Fixed on 16 Dec:** `XHR_Task_Board.xlsx` is up to date | Kaumini |
 | 9 | Old WhatsApp leftovers: empty `app/channel/` folder, branches `T0.3-webhook` and `T0.4-dedupe` | Low | Delete after the gate | Kaumini |
 
 ## 8. Estimates against actuals
@@ -115,11 +117,13 @@ All three are **Accepted**, based on the senior's written reply of 15 Dec.
 | T0.4 | 0.5 | 0.5 | - |
 | T0.5 | 0.5 | 0.25 | T0.3 and T0.4 had already built the error format, the API call helper, CI and the web container, so T0.5 only added one endpoint and one page |
 | T0.6 | 0.25 | 0.5 | Includes 0.25 on 10 Dec for editor setup and planning |
-| T0.7 | 0.25 | 0.1 so far | Not finished |
+| T0.7 | 0.25 | 0.25 | - |
+| Valkey switch | - | 0.1 | Not planned: added after decision 0003 was accepted |
 
-Total: estimated 3.0, actual 2.85 so far. Tool setup on 8 Dec (1.0 in the session note) is
+Total: estimated 3.0, actual 3.0 for T0.1 to T0.7, or 3.1 with the Valkey switch. Tool setup on 8 Dec (1.0 in the session note) is
 not in the estimate or this total. By the calendar, the phase was planned for 3 working days
 but ran from 8 to 15 Dec, with work on 8, 9, 10, 11, 12 and 15 Dec.
+The Valkey switch followed on 16 Dec.
 
 What I would estimate differently next time: estimate tasks that build on earlier foundations
 lower, and estimate first-time setup (tools, Docker, CI) higher, because setup made Phase 0
@@ -137,7 +141,7 @@ run late.
 ## 10. For the next phase
 **What Phase 1 uses from this phase**
 - The `/api/v1` router, error format and request IDs, for registration and login (T1.3, T1.4)
-- PostgreSQL and Redis, which are running but empty. T1.2 adds the first tables
+- PostgreSQL and Valkey, which are running but empty. T1.2 adds the first tables
 - Log masking. Add dates of birth and PINs: today only numbers of 9 digits or more are hidden
 - The chat page, where `POST /api/v1/chat` will call the assistant instead of echoing
 

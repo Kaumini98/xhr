@@ -1,6 +1,6 @@
-"""P0-I2: /health turns unhealthy when Postgres or Redis is stopped.
+"""P0-I2: /health turns unhealthy when Postgres or Redis (Valkey) is stopped.
 
-Starts a real, throwaway PostgreSQL 16 and Redis 7 with testcontainers (needs Docker),
+Starts a real, throwaway PostgreSQL 16 and Valkey 8.1 with testcontainers (needs Docker),
 checks /health is 200, stops one of them, then checks /health is 503.
 """
 
@@ -10,10 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from testcontainers.community.postgres import PostgresContainer
-from testcontainers.community.redis import RedisContainer
+from testcontainers.community.valkey import ValkeyContainer
 
 from app.core.config import Settings, get_settings
 from app.main import app
+
+# The same image as the "redis" service in docker-compose.yml.
+VALKEY_IMAGE = "valkey/valkey:8.1.13"
 
 
 @pytest.fixture
@@ -24,18 +27,16 @@ def postgres() -> Iterator[PostgresContainer]:
 
 
 @pytest.fixture
-def redis() -> Iterator[RedisContainer]:
-    with RedisContainer("redis:7") as r:
-        yield r
+def redis() -> Iterator[ValkeyContainer]:
+    with ValkeyContainer(VALKEY_IMAGE) as v:
+        yield v
 
 
 @pytest.fixture
-def client(postgres: PostgresContainer, redis: RedisContainer) -> Iterator[TestClient]:
-    redis_host = redis.get_container_host_ip()
-    redis_port = redis.get_exposed_port(6379)
+def client(postgres: PostgresContainer, redis: ValkeyContainer) -> Iterator[TestClient]:
     settings = Settings(
         database_url=SecretStr(postgres.get_connection_url(driver=None)),
-        redis_url=SecretStr(f"redis://{redis_host}:{redis_port}/0"),
+        redis_url=SecretStr(f"redis://{redis.get_host()}:{redis.get_exposed_port()}/0"),
         health_timeout_seconds=2.0,
     )
     app.dependency_overrides[get_settings] = lambda: settings
@@ -60,7 +61,7 @@ def test_P0_I2_health_unhealthy_when_postgres_stopped(
 
 
 def test_P0_I2_health_unhealthy_when_redis_stopped(
-    client: TestClient, redis: RedisContainer
+    client: TestClient, redis: ValkeyContainer
 ) -> None:
     before = client.get("/health")
     assert before.status_code == 200
