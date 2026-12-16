@@ -199,6 +199,23 @@ class LLMClient:
         )
 
 
+class EchoModel:
+    """Repeats the last message. Development only, for when there is no LLM_API_KEY."""
+
+    async def chat(self, messages: list[Message], tools: list[Tool] | None = None) -> LLMReply:
+        """Return the newest message unchanged."""
+        return LLMReply(messages[-1]["content"])
+
+
+def build_model(settings: Settings) -> ChatModel:
+    """The real model, or the echo in development without a key. Raises if set up wrongly."""
+    has_key = bool(settings.llm_api_key.get_secret_value())
+    if not has_key and settings.app_env in DEVELOPMENT_ENVS:
+        logger.warning("LLM_API_KEY is not set: the chat only repeats messages")
+        return EchoModel()
+    return LLMClient(settings)
+
+
 class FakeLLM:
     """Replays scripted replies in order, without any network. For tests.
 

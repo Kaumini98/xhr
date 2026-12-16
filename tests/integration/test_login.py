@@ -11,10 +11,10 @@ from redis import Redis
 
 from app.admin import run as admin
 from app.core.config import Settings
+from app.core.llm import FakeLLM
 from app.main import create_app
-from tests.conftest import WEB_ORIGIN, FakeClock, run_sql
+from tests.conftest import PIN, WEB_ORIGIN, FakeClock, run_sql
 
-PIN = "2580"
 PHONE = "0000000001"
 WRONG = "Employee ID or PIN is wrong. After 3 wrong PINs the account is locked for 30 minutes."
 LOCKED = (
@@ -38,15 +38,6 @@ def me(client: TestClient) -> httpx.Response:
 
 def message(response: httpx.Response) -> tuple[int, str]:
     return response.status_code, response.json()["error"]["message"]
-
-
-@pytest.fixture
-def worker(seeded_client: TestClient) -> TestClient:
-    """EMP0001 has registered and set a PIN, but is not logged in."""
-    body = {"employee_id": "EMP0001", "phone": PHONE}
-    assert seeded_client.post("/api/v1/register", json=body).status_code == 201
-    assert set_pin(seeded_client).status_code == 204
-    return seeded_client
 
 
 def test_P1_U1_plain_pin_is_never_stored(worker: TestClient, db: Settings) -> None:
@@ -134,7 +125,9 @@ def test_T1_4_cookie_is_protected(worker: TestClient, db: Settings) -> None:
     assert "Secure" not in cookie  # development uses plain HTTP
 
     production = db.model_copy(update={"app_env": "production"})
-    with TestClient(create_app(production), base_url="https://testserver") as client:
+    with TestClient(
+        create_app(production, model=FakeLLM([])), base_url="https://testserver"
+    ) as client:
         assert "Secure" in login(client).headers["set-cookie"]
 
 

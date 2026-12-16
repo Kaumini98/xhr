@@ -19,7 +19,9 @@ from app.core.config import Settings, get_settings
 from app.core.db import create_engine
 from app.core.errors import add_error_handlers
 from app.core.health import run_checks
+from app.core.llm import ChatModel, build_model
 from app.core.masking import install_log_masking
+from app.core.memory import ConversationMemory
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from app.core.sessions import SessionStore
 
@@ -38,8 +40,10 @@ async def health(
     return {"status": "ok" if healthy else "unhealthy", "checks": checks}
 
 
-def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> FastAPI:
-    """Build the API. Tests pass their own settings and clock; the server uses `.env`."""
+def create_app(
+    settings: Settings | None = None, clock: Clock = utc_now, model: ChatModel | None = None
+) -> FastAPI:
+    """Build the API. Tests pass their own settings, clock and model; the server uses `.env`."""
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level, format="%(levelname)s %(name)s: %(message)s")
     install_log_masking()
@@ -47,10 +51,13 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Runs when the server starts (before yield) and stops (after yield)."""
+        # First, so a wrong model setting stops the server before anything is opened.
+        app.state.model = model or build_model(settings)
         # Both connect on first use, not here.
         app.state.engine = create_engine(settings)
         redis = Redis.from_url(settings.redis_url.get_secret_value())
         app.state.sessions = SessionStore(redis, clock)
+        app.state.memory = ConversationMemory(redis, clock)
         yield
         await redis.aclose()
         await app.state.engine.dispose()

@@ -15,6 +15,7 @@ from redis.asyncio import Redis
 from app.core.clock import utc_now
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine
+from app.core.memory import ConversationMemory
 from app.core.pin import clear_lock
 from app.core.registration import RegistrationRefused
 from app.core.sessions import SessionStore
@@ -30,6 +31,7 @@ async def run(settings: Settings, action: str, employee_id: str) -> str:
         if not reset:
             return "Done: the account is unlocked."
         await SessionStore(redis, utc_now).end_all(employee_id)
+        await ConversationMemory(redis, utc_now).clear(employee_id)
         return "Done: the PIN is removed. The worker can now set a new one on the login page."
     except RegistrationRefused:
         raise SystemExit("No XHR account has this Employee ID.") from None

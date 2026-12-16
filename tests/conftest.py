@@ -1,10 +1,10 @@
 """Shared test fixtures."""
 
 import asyncio
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -20,6 +20,7 @@ from testcontainers.community.valkey import ValkeyContainer
 
 from app.core.config import Settings
 from app.core.db import create_engine
+from app.core.llm import FakeLLM, LLMError, LLMReply
 from app.main import create_app
 from tools.seed_employees import seed
 
@@ -31,6 +32,8 @@ MAX_BYTES = 1024
 # Synthetic personal data: must never appear in logs.
 PHONE = "0771234567"
 SECRET_TEXT = "synthetic private message"
+# The PIN of every fake worker that logs in.
+PIN = "2580"
 
 
 class EchoIn(BaseModel):
@@ -140,3 +143,37 @@ def seeded_client(db: Settings, clock: FakeClock) -> Iterator[TestClient]:
     asyncio.run(seed(db))
     with TestClient(create_app(db, clock)) as client:  # "with" runs the app's start and stop steps
         yield client
+
+
+def add_account(client: TestClient, number: int = 1) -> None:
+    """Fake employee EMP000<number> registers and sets a PIN."""
+    account = {"employee_id": f"EMP{number:04d}", "phone": f"{number:010d}"}
+    assert client.post("/api/v1/register", json=account).status_code == 201
+    assert client.post("/api/v1/pin", json={**account, "pin": PIN}).status_code == 204
+
+
+def log_in(client: TestClient, number: int = 1) -> None:
+    """Log in; the client keeps the session cookie. Replaces an earlier login."""
+    body = {"employee_id": f"EMP{number:04d}", "pin": PIN}
+    assert client.post("/api/v1/login", json=body).status_code == 200
+
+
+@pytest.fixture
+def worker(seeded_client: TestClient) -> TestClient:
+    """EMP0001 has registered and set a PIN, but is not logged in."""
+    add_account(seeded_client)
+    return seeded_client
+
+
+@pytest.fixture
+def logged_in(worker: TestClient) -> TestClient:
+    """EMP0001 is logged in. Without a key the app uses the echo, so no model is needed."""
+    log_in(worker)
+    return worker
+
+
+def use_fake_llm(client: TestClient, script: Iterable[str | LLMReply | LLMError]) -> FakeLLM:
+    """Make the running test app answer with scripted replies."""
+    fake = FakeLLM(script)
+    cast(FastAPI, client.app).state.model = fake
+    return fake

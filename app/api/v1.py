@@ -2,8 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
+
+from app.api.auth import VerifiedSession
+from app.core.chat import answer
 
 APP_NAME = "XHR"
 APP_VERSION = "0.1.0"
@@ -32,6 +35,9 @@ async def version() -> dict[str, str]:
 
 
 @router.post("/chat")
-async def chat(body: ChatRequest) -> ChatReply:
-    """Echo the message back (Phase 0). Never log the message: it can be personal."""
-    return ChatReply(reply=body.message)
+async def chat(body: ChatRequest, request: Request, session: VerifiedSession) -> ChatReply:
+    """Answer a logged-in worker. Never log the message: it can be personal."""
+    state = request.app.state
+    return ChatReply(
+        reply=await answer(state.model, state.memory, session.employee_id, body.message)
+    )

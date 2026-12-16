@@ -10,9 +10,19 @@ from typing import Any
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.core.config import Settings
-from app.core.llm import ChatModel, FakeLLM, LLMClient, LLMError, LLMReply, ToolCall
+from app.core.llm import (
+    ChatModel,
+    EchoModel,
+    FakeLLM,
+    LLMClient,
+    LLMError,
+    LLMReply,
+    ToolCall,
+    build_model,
+)
 from tests.conftest import SECRET_TEXT
 
 KEY = "synthetic-llm-key"
@@ -228,3 +238,14 @@ def test_T1_1_fake_llm_replays_script() -> None:
 def test_T1_1_tests_cannot_call_the_real_api() -> None:
     with pytest.raises(RuntimeError, match="must not call the real LLM API"):
         asyncio.run(LLMClient(make_settings()).chat(MESSAGES))
+
+
+def test_T1_6_echo_is_only_for_development_without_a_key() -> None:
+    def settings(env: str, key: str) -> Settings:
+        return Settings(_env_file=None, app_env=env, llm_api_key=SecretStr(key))
+
+    assert isinstance(build_model(settings("local", "")), EchoModel)
+    assert isinstance(build_model(settings("local", "synthetic-key")), LLMClient)
+    for key in ("", "synthetic-key"):  # no key, or DeepSeek outside development
+        with pytest.raises(ValueError):
+            build_model(settings("production", key))
