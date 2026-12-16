@@ -7,7 +7,7 @@ docs/reference/web-change-plan.md overrides Phases.pdf and Plan.pdf where they d
 I am a beginner programmer. Explain what you do in simple words, and explain new files after creating them.
 
 ## Stack
-- Backend: Python 3.12 (managed with uv), FastAPI REST API under /api/v1, Pydantic v2, PostgreSQL 16, Redis 7.
+- Backend: Python 3.12 (managed with uv), FastAPI REST API under /api/v1, Pydantic v2, PostgreSQL 16, Valkey 8.1 (BSD replacement for Redis; the service and REDIS_* names stay "redis").
 - Frontend: React + TypeScript + Vite in web/, ESLint, Prettier, Vitest, Playwright for browser tests.
 - Docker Compose, GitHub Actions, pytest.
 - No WhatsApp and no speech (voice in/out): both are removed from scope.

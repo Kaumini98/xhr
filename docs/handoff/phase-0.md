@@ -37,15 +37,16 @@ flowchart TD
     B["Browser on your computer"] -->|"loads the page, port 5173"| W["web: React app (Vite)"]
     B -->|"/api/v1/chat and /health, port 8000"| A["api: FastAPI"]
     A -->|"health check only"| P[("PostgreSQL 16")]
-    A -->|"health check only"| R[("Redis 7")]
+    A -->|"health check only"| R[("Valkey 8.1 (service name: redis)")]
 ```
 
-- **New services:** `web`, `api`, `postgres` and `redis`, all in `docker-compose.yml`.
+- **New services:** `web`, `api`, `postgres` and `redis` (runs Valkey), all in `docker-compose.yml`.
 - **Endpoints:** `GET /health`, `GET /api/v1/version`, `POST /api/v1/chat`, and `/docs`.
 - **Every request** gets a request ID, then the CORS check, then the 64 KB size limit. Logs
   hide any number of 9 digits or more, and message text is never logged.
 - **Tables, graphs, HR tools, background jobs:** none yet.
 - **Changed from the plan:** WhatsApp, the simulator and voice are removed (decision 0001).
+  Valkey replaces Redis because of its licence (decision 0003).
 
 ## 4. Run, test, demo
 - **Prerequisites and setup:** see the [README](../../README.md). Until the PRs are merged,
@@ -77,7 +78,7 @@ Full report: [reports/phase-0-test-report.md](../../reports/phase-0-test-report.
 | P0-U1 | Unit | Pass | Empty and over-long messages refused |
 | P0-U2 | Unit | Pass | One error format with a request ID |
 | P0-I1 | Integration | Pass | Web app loads in Compose |
-| P0-I2 | Integration | Pass | `/health` notices a stopped PostgreSQL or Redis |
+| P0-I2 | Integration | Pass | `/health` notices a stopped PostgreSQL or Valkey |
 | P0-S1 | Security | Pass | CORS and request size limit |
 | P0-E1 | Conversation | Pass | 0.43 s for the whole test; limit 3 s |
 
@@ -96,9 +97,9 @@ All three are **Accepted**, based on the senior's written reply of 15 Dec.
 ## 7. Known issues and technical debt
 | No. | Issue | Severity | Suggested fix | Owner |
 | --- | --- | --- | --- | --- |
-| 1 | No Phase 0 PR is merged; `main` has no code or CI | High | Review and merge in order: #1, #2, #3, #5, #6, #7, then T0.7 | Reviewer |
+| 1 | No Phase 0 PR is merged; `main` has no code or CI | High | Review and merge in order: #1, #2, #3, #5, #6, #7, #8 (T0.7), then the Valkey PR | Reviewer |
 | 2 | Gate review date and answers to the six open questions are still pending | High | Senior will give both; Phase 1 waits for them | Senior |
-| 3 | `redis:7` is now Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). Approved on 15 Dec, to be fixed in a follow-up PR; see 0003 | Kaumini |
+| 3 | `redis:7` was Redis 7.4.12, whose licence is not MIT, Apache-2.0 or BSD | Medium | Switch to Valkey (accepted alternative in Plan.pdf). **Fixed on 16 Dec:** now `valkey/valkey:8.1.13` (BSD-3-Clause); see 0003 | Kaumini |
 | 4 | `main` is not protected (free plan): Plan.pdf requires it, but GitHub Free does not offer it for private repos | Medium | Paid GitHub plan or company repo; until then, never push to `main` directly | Senior |
 | 5 | Phase 0 is late: planned 3 days, ran 8 to 15 Dec | Medium | Tell the senior now, as Plan.pdf asks when a phase is more than 2 days late. Agree to move a named task to the backlog or use days from the final week | Kaumini and senior |
 | 6 | The `web` container runs Vite's development server | Medium | Serve the built files before any real deployment (T7.11) | Kaumini |
@@ -137,7 +138,7 @@ run late.
 ## 10. For the next phase
 **What Phase 1 uses from this phase**
 - The `/api/v1` router, error format and request IDs, for registration and login (T1.3, T1.4)
-- PostgreSQL and Redis, which are running but empty. T1.2 adds the first tables
+- PostgreSQL and Valkey, which are running but empty. T1.2 adds the first tables
 - Log masking. Add dates of birth and PINs: today only numbers of 9 digits or more are hidden
 - The chat page, where `POST /api/v1/chat` will call the assistant instead of echoing
 

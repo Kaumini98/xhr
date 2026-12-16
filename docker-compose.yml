@@ -1,4 +1,4 @@
-# Local stack: web app + API + PostgreSQL 16 + Redis 7. Start with `make up`, stop with `make down`.
+# Local stack: web app + API + PostgreSQL 16 + Valkey 8.1. Start with `make up`, stop with `make down`.
 # Values come from .env (copy of .env.example). No database tables are created here.
 services:
   api:
@@ -48,12 +48,15 @@ services:
       timeout: 5s
       retries: 10
 
+  # Valkey is the open-source (BSD) version of Redis (decision 0003). It speaks the same
+  # protocol, so the service name, REDIS_URL and the Python "redis" client stay the same.
+  # Keep the version in step with VALKEY_IMAGE in tests/integration/test_health_dependencies.py.
   redis:
-    image: redis:7
+    image: valkey/valkey:8.1.13
     ports:
       - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10

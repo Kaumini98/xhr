@@ -10,7 +10,7 @@ install: web-install ## Install dependencies (Python and web) and the git pre-co
 .env: ## Create .env from .env.example if it does not exist yet
 	cp .env.example .env
 
-up: .env ## Start web app, API, PostgreSQL and Redis; wait until all are healthy
+up: .env ## Start web app, API, PostgreSQL and Valkey; wait until all are healthy
 	docker compose up --build --detach --wait
 
 down: ## Stop the stack (data is kept; add -v by hand to delete it)

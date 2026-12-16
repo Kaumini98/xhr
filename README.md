@@ -1,7 +1,10 @@
 # XHR - web HR assistant
 
 XHR is an HR assistant that workers use in a web browser. The web app (React) talks to
-a REST API (FastAPI), which uses PostgreSQL and Redis.
+a REST API (FastAPI), which uses PostgreSQL and Valkey.
+
+Valkey is the open-source version of Redis. It works the same way, so some names still say
+`redis`: the Docker service, `REDIS_URL`, `REDIS_HOST_PORT` and the `/health` answer.
 
 **Today (Phase 0):** you type a message on the chat page and the API sends the same
 message back. There are no HR answers, logins or database tables yet.
@@ -48,7 +51,7 @@ run `make up` again:
 | --- | --- |
 | Web app | <http://localhost:5173> |
 | API docs (try requests in the browser) | <http://localhost:8000/docs> |
-| Health of the API, PostgreSQL and Redis | <http://localhost:8000/health> |
+| Health of the API, PostgreSQL and Valkey | <http://localhost:8000/health> |
 
 Type `hello` on the web page. You should see `XHR: hello`.
 
@@ -65,7 +68,7 @@ make test           # all tests: web, Python and browser
 
 - Without `make up`, tests P0-I1 and P0-E1 are **skipped**, not failed. CI does not
   allow skipped tests, so run `make up` first.
-- P0-I2 starts its own temporary PostgreSQL and Redis, so Docker must be running.
+- P0-I2 starts its own temporary PostgreSQL and Valkey, so Docker must be running.
 - If the test browser does not start because Linux libraries are missing, run
   `cd web && npx playwright install --with-deps chromium`.
 - `make format` fixes most style problems. `make help` lists every command.
@@ -85,10 +88,10 @@ They live in `.env`. Example values are in [.env.example](.env.example). Never c
 | `POSTGRES_DB` | Database name |
 | `API_HOST_PORT` | API port on your computer |
 | `POSTGRES_HOST_PORT` | PostgreSQL port on your computer |
-| `REDIS_HOST_PORT` | Redis port on your computer |
+| `REDIS_HOST_PORT` | Valkey port on your computer |
 | `WEB_HOST_PORT` | Web app port on your computer |
 | `DATABASE_URL` | Database address when the API runs outside Docker (secret: holds the password) |
-| `REDIS_URL` | Redis address when the API runs outside Docker |
+| `REDIS_URL` | Valkey address when the API runs outside Docker |
 | `HEALTH_TIMEOUT_SECONDS` | How long `/health` waits for each service |
 | `WEB_ORIGIN` | The only web address allowed to call the API (CORS) |
 | `VITE_API_URL` | The API address used by the browser |
