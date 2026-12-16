@@ -76,3 +76,7 @@ class User(Base):
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.employee_id"), unique=True)
     phone_number: Mapped[str] = mapped_column(String(12), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Argon2 hash, never the PIN itself. Empty until the worker sets a PIN (T1.4).
+    pin_hash: Mapped[str | None] = mapped_column(String(200))
+    failed_pin_attempts: Mapped[int] = mapped_column(server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

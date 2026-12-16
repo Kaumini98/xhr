@@ -54,7 +54,7 @@ services:
 
   # Valkey is the open-source (BSD) version of Redis (decision 0003). It speaks the same
   # protocol, so the service name, REDIS_URL and the Python "redis" client stay the same.
-  # Keep the version in step with VALKEY_IMAGE in tests/integration/test_health_dependencies.py.
+  # Keep the version in step with VALKEY_IMAGE in tests/conftest.py.
   redis:
     image: valkey/valkey:8.1.13
     ports:

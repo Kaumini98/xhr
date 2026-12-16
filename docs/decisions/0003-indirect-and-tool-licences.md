@@ -54,6 +54,9 @@ made on 2026-12-16, pinned to `valkey/valkey:8.1.13`.
 - **Open question (2026-12-16, T1.1):** `httpx` is now a runtime package, so `certifi`
   (MPL-2.0) ships with the app. This record allows MPL-2.0 only for tools and tests. The
   senior must approve an exception before the Phase 1 pull request is merged.
+- **Open question (2026-12-16, T1.4):** `argon2-cffi` (MIT, for PIN hashes) brings in `cffi`,
+  whose licence is MIT-0. That is MIT without the duty to include the licence text, but it is
+  not on our list and it ships with the app. The senior must approve it as well.
 
 ## Revisit when
 A new licence appears, a tools-only package starts to ship with the app, or the company gives

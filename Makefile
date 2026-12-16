@@ -1,4 +1,4 @@
-.PHONY: help install up down migrate seed test lint format py-test web-install web-lint web-test web-format web-e2e e2e-install
+.PHONY: help install up down migrate seed unlock reset-pin test lint format py-test web-install web-lint web-test web-format web-e2e e2e-install
 
 help: ## Show the available commands
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -21,6 +21,12 @@ migrate: ## Create or update the database tables (run `make up` first)
 
 seed: ## Add 50 fake employees to the database (run `make migrate` first)
 	uv run python -m tools.seed_employees
+
+unlock: ## Admin: unlock an account after 3 wrong PINs, e.g. make unlock ID=EMP0001
+	docker compose exec api python -m app.admin unlock "$(ID)"
+
+reset-pin: ## Admin: remove a forgotten PIN, e.g. make reset-pin ID=EMP0001
+	docker compose exec api python -m app.admin reset-pin "$(ID)"
 
 test: web-test py-test web-e2e ## Run all tests: Vitest, pytest and the browser test (Playwright)
 

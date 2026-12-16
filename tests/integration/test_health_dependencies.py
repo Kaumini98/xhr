@@ -14,9 +14,7 @@ from testcontainers.community.valkey import ValkeyContainer
 
 from app.core.config import Settings, get_settings
 from app.main import app
-
-# The same image as the "redis" service in docker-compose.yml.
-VALKEY_IMAGE = "valkey/valkey:8.1.13"
+from tests.conftest import VALKEY_IMAGE
 
 
 @pytest.fixture

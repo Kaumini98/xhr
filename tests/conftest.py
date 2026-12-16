@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +13,10 @@ from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, SecretStr
+from redis import Redis
 from sqlalchemy import text
 from testcontainers.community.postgres import PostgresContainer
+from testcontainers.community.valkey import ValkeyContainer
 
 from app.core.config import Settings
 from app.core.db import create_engine
@@ -21,6 +24,8 @@ from app.main import create_app
 from tools.seed_employees import seed
 
 ROOT = Path(__file__).parents[1]
+# The same image as the "redis" service in docker-compose.yml.
+VALKEY_IMAGE = "valkey/valkey:8.1.13"
 WEB_ORIGIN = "http://localhost:5173"
 MAX_BYTES = 1024
 # Synthetic personal data: must never appear in logs.
@@ -68,10 +73,15 @@ def no_real_llm_calls(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(scope="session")
 def server() -> Iterator[Settings]:
-    # Synthetic credentials for a throwaway container.
-    with PostgresContainer("postgres:16", username="xhr", password="test-only", dbname="xhr") as pg:
-        url = SecretStr(pg.get_connection_url(driver=None))
-        yield Settings(_env_file=None, app_env="test", database_url=url)
+    """Settings for a throwaway PostgreSQL and Valkey (synthetic credentials)."""
+    postgres = PostgresContainer("postgres:16", username="xhr", password="test-only", dbname="xhr")
+    with postgres as pg, ValkeyContainer(VALKEY_IMAGE) as valkey:
+        yield Settings(
+            _env_file=None,
+            app_env="test",
+            database_url=SecretStr(pg.get_connection_url(driver=None)),
+            redis_url=SecretStr(f"redis://{valkey.get_host()}:{valkey.get_exposed_port()}/0"),
+        )
 
 
 def alembic_config(settings: Settings) -> Config:
@@ -87,6 +97,8 @@ def db(server: Settings) -> Iterator[Settings]:
     command.upgrade(config, "head")
     yield server
     command.downgrade(config, "base")
+    with Redis.from_url(server.redis_url.get_secret_value()) as redis:
+        redis.flushall()
 
 
 def run_sql(settings: Settings, sql: str, **values: Any) -> list[Any]:
@@ -104,9 +116,27 @@ def run_sql(settings: Settings, sql: str, **values: Any) -> list[Any]:
     return asyncio.run(run())
 
 
+class FakeClock:
+    """A clock that moves only when the test says so."""
+
+    def __init__(self) -> None:
+        self.now = datetime(2026, 1, 5, 9, 0, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def move(self, **time: float) -> None:
+        self.now += timedelta(**time)
+
+
 @pytest.fixture
-def seeded_client(db: Settings) -> Iterator[TestClient]:
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def seeded_client(db: Settings, clock: FakeClock) -> Iterator[TestClient]:
     """The real app on the throwaway database with the 50 fake employees."""
     asyncio.run(seed(db))
-    with TestClient(create_app(db)) as client:  # "with" runs the app's start and stop steps
+    with TestClient(create_app(db, clock)) as client:  # "with" runs the app's start and stop steps
         yield client
