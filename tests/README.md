@@ -21,6 +21,17 @@ IDs come from `docs/reference/web-change-plan.md`.
 
 ## Phase 1
 
+| ID | Type | Title | Given | When | Then | Automated in |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1-I1 | Integration | Registration works | A fake employee | They look up their ID and register with the HR phone | The right name, company and section are shown; one account exists | `tests/integration/test_registration.py` |
+| P1-I2 | Integration | Unknown Employee ID | The fake employees | An ID that does not exist is looked up or registered | "Employee ID not found" and no data | `tests/integration/test_registration.py` |
+| P1-I5 | Integration | Employee ID used twice | A registered employee | The same ID registers again | Refused with its own message | `tests/integration/test_registration.py` |
+| P1-I6 | Integration | Phone used twice | Two employees share a phone in HR records | Both register | The second is refused with its own message | `tests/integration/test_registration.py` |
+| P1-I7 | Integration | Two at the same moment | One employee | Several registrations arrive together | Exactly one account exists | `tests/integration/test_registration.py` |
+| P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section. The rate-limit half is added in T1.7 | `tests/access/test_lookup_access.py` |
+
+The other T1.3 checks are in the same files and in `web/src/Register.test.tsx`.
+
 T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.py`
 (`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use
 `FakeLLM`.

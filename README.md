@@ -6,8 +6,8 @@ a REST API (FastAPI), which uses PostgreSQL and Valkey.
 Valkey is the open-source version of Redis. It works the same way, so some names still say
 `redis`: the Docker service, `REDIS_URL`, `REDIS_HOST_PORT` and the `/health` answer.
 
-**Today (Phase 0):** you type a message on the chat page and the API sends the same
-message back. There are no HR answers, logins or database tables yet.
+**Today (Phase 1, in progress):** you can register with an Employee ID and phone number, and the
+chat page sends your message back. There are no PINs or HR answers yet.
 
 This project is company confidential. Use synthetic (made-up) data only.
 
@@ -60,10 +60,14 @@ Type `hello` on the web page. You should see `XHR: hello`.
 ## Database tables and fake data
 
 ```bash
-make up         # PostgreSQL must be running
-make migrate    # creates the tables, or updates them after you pull new code
+make up         # starts everything; also creates or updates the tables
 make seed       # adds 50 fake employees; safe to run twice
 ```
+
+`make migrate` updates the tables without restarting the API.
+
+To try registration, open the web page, press **Register** and use `EMP0001` with the phone
+number `0000000001` (up to `EMP0050` with `0000000050`).
 
 ## Check your code
 

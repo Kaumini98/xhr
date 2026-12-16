@@ -10,9 +10,13 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   [decision 0004](docs/decisions/0004-deepseek-for-development.md))
 - Database tables for companies, sections, employees and users, with Alembic migrations
   (`make migrate`) and 50 fake employees (`make seed`) (T1.2)
+- Registration: look up an Employee ID, confirm it is you and enter your phone number
+  (T1.3, [decision 0005](docs/decisions/0005-registration-rules.md))
 
 ### Changed
 - `httpx` is now installed with the app, not only for tests (T1.1)
+- `make up` creates or updates the database tables before the API starts (T1.3)
+- The access log shows the path pattern, never what a user typed in the path (T1.3)
 - English only: language detection (T1.5) is removed from the plan
 
 ## Unreleased - Phase 0: Foundations
