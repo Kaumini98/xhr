@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from app.api.registration import Engine
 from app.core import pin, registration
+from app.core.rate_limit import limit_by_ip
 from app.core.sessions import SESSION_TIME, Session, SessionStore
 
 COOKIE = "xhr_session"
@@ -69,7 +70,7 @@ async def _me(engine: Engine, session: Session) -> Me:
     return Me(name=details.name, expires_at=session.expires_at)
 
 
-@router.post("/pin", status_code=204)
+@router.post("/pin", status_code=204, dependencies=[limit_by_ip("pin")])
 async def set_pin(body: SetPinRequest, engine: Engine) -> None:
     """Set the first PIN of an account. An existing PIN is never replaced."""
     await pin.set_pin(
@@ -77,7 +78,7 @@ async def set_pin(body: SetPinRequest, engine: Engine) -> None:
     )
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[limit_by_ip("login")])
 async def login(
     body: LoginRequest, request: Request, response: Response, engine: Engine, sessions: Sessions
 ) -> Me:

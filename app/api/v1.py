@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.api.auth import VerifiedSession
@@ -34,7 +34,12 @@ async def version() -> dict[str, str]:
     return {"name": APP_NAME, "version": APP_VERSION}
 
 
-@router.post("/chat")
+async def limit_chat(request: Request, session: VerifiedSession) -> None:
+    """Count this message for the logged-in worker."""
+    await request.app.state.limiter.count_chat(session.employee_id)
+
+
+@router.post("/chat", dependencies=[Depends(limit_chat)])
 async def chat(body: ChatRequest, request: Request, session: VerifiedSession) -> ChatReply:
     """Answer a logged-in worker. Never log the message: it can be personal."""
     state = request.app.state

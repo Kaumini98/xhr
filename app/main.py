@@ -23,6 +23,7 @@ from app.core.llm import ChatModel, build_model
 from app.core.masking import install_log_masking
 from app.core.memory import ConversationMemory
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
+from app.core.rate_limit import RateLimiter
 from app.core.sessions import SessionStore
 
 
@@ -58,6 +59,7 @@ def create_app(
         redis = Redis.from_url(settings.redis_url.get_secret_value())
         app.state.sessions = SessionStore(redis, clock)
         app.state.memory = ConversationMemory(redis, clock)
+        app.state.limiter = RateLimiter(redis, settings)
         yield
         await redis.aclose()
         await app.state.engine.dispose()

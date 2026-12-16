@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # Largest request body accepted, in bytes; bigger requests get HTTP 413.
     max_request_bytes: int = Field(default=65536, gt=0)
 
+    # Rate limits (T1.7). Chat is counted per worker. Lookup, register, PIN and login are
+    # counted per IP address, each on its own.
+    chat_limit_per_minute: int = Field(default=20, gt=0)
+    ip_limit_per_minute: int = Field(default=10, gt=0)
+
     # Language model (T1.1). Any provider with an OpenAI-compatible API works.
     llm_provider: str = "deepseek"
     llm_base_url: str = "https://api.deepseek.com"
