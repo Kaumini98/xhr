@@ -1,6 +1,6 @@
 # Phase 0 handoff: Foundations
 
-Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.7 still open) | Tag: `phase-0-gate` (not created yet)
+Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.7 in review) | Tag: `phase-0-gate` (not created yet)
 
 ## 1. Summary
 A user can open the XHR web page, type a message and see the API send it back. The whole
@@ -20,7 +20,7 @@ with green CI but not merged, so it does not meet the plan's definition of done.
 | T0.4 React app scaffold | Partly: built, not merged | PR #6 |
 | T0.5 Echo chat | Partly: built, not merged | PR #7 |
 | T0.6 CI | Partly: built, not merged | PR #2; web checks added in PR #6 |
-| T0.7 Documents and task board | Partly | Documents written; task board not up to date |
+| T0.7 Documents and task board | Done (in review, PR #8) | Documents written; task board up to date |
 
 **Gate G0**
 
@@ -104,7 +104,7 @@ All three are **Accepted**, based on the senior's written reply of 15 Dec.
 | 5 | Phase 0 is late: planned 3 days, ran 8 to 15 Dec | Medium | Tell the senior now, as Plan.pdf asks when a phase is more than 2 days late. Agree to move a named task to the backlog or use days from the final week | Kaumini and senior |
 | 6 | The `web` container runs Vite's development server | Medium | Serve the built files before any real deployment (T7.11) | Kaumini |
 | 7 | Setup not tried on a clean Windows + WSL2 machine | Medium | Ask someone to follow the README before the gate | Kaumini |
-| 8 | Task board is not up to date | Low | Update `XHR_Task_Board.xlsx` | Kaumini |
+| 8 | Task board was not up to date | Low | **Fixed on 16 Dec:** `XHR_Task_Board.xlsx` is up to date | Kaumini |
 | 9 | Old WhatsApp leftovers: empty `app/channel/` folder, branches `T0.3-webhook` and `T0.4-dedupe` | Low | Delete after the gate | Kaumini |
 
 ## 8. Estimates against actuals
