@@ -33,6 +33,9 @@ The "days" and "Est." figures below are the original estimates, kept for referen
 - The worker sets a PIN after registration (T1.4 as planned).
 - The lookup shows name, company and section only. There is one company with several sections.
 - The phone number must match HR records and must not be used by another account.
+- Registration checks run in this order: the ID exists, the phone matches HR records, the ID is
+  not registered, the phone is not used ([decision 0005](../decisions/0005-registration-rules.md)).
+  This replaces the order in "Registration" below.
 - Staff accounts (supervisor, HR officer, committee member, manager) are created by an admin.
 
 **Language model (LLM)**

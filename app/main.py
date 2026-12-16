@@ -5,13 +5,16 @@ API docs (OpenAPI): http://localhost:8000/docs
 """
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import v1
+from app.api import registration, v1
 from app.core.config import Settings, get_settings
+from app.core.db import create_engine
 from app.core.errors import add_error_handlers
 from app.core.health import run_checks
 from app.core.masking import install_log_masking
@@ -38,9 +41,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.basicConfig(level=settings.log_level, format="%(levelname)s %(name)s: %(message)s")
     install_log_masking()
 
-    app = FastAPI(title=v1.APP_NAME, version=v1.APP_VERSION)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        """Runs when the server starts (before yield) and stops (after yield)."""
+        app.state.engine = create_engine(settings)  # connects on first use, not here
+        yield
+        await app.state.engine.dispose()
+
+    app = FastAPI(title=v1.APP_NAME, version=v1.APP_VERSION, lifespan=lifespan)
     app.add_api_route("/health", health, methods=["GET"])
     app.include_router(v1.router)
+    app.include_router(registration.router)
     add_error_handlers(app)
 
     # The middleware added last runs first: request ID -> CORS -> size limit -> app.

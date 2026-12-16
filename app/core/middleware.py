@@ -4,8 +4,9 @@ RequestContextMiddleware: gives each request an ID (X-Request-ID header), writes
 one access-log line, and turns crashes into a 500 in the one error format.
 BodySizeLimitMiddleware: refuses request bodies bigger than the limit (413).
 
-Logging rule: method, path, status, time and request ID only. Never the body,
-query string or headers: they can hold message text or phone numbers.
+Logging rule: method, path pattern, status, time and request ID only. Never the body,
+query string or headers: they can hold message text or phone numbers. The pattern, e.g.
+/employees/{employee_id}/lookup, hides what the user typed into the path.
 """
 
 import json
@@ -43,6 +44,11 @@ def _header(scope: Scope, name: str) -> str | None:
         if key.decode("latin-1").lower() == name:
             return str(value.decode("latin-1"))
     return None
+
+
+def _path_for_log(scope: Scope) -> str:
+    """The pattern of the endpoint that answered; "(no route)" if none did."""
+    return str(getattr(scope.get("route"), "path", "(no route)"))
 
 
 async def send_error(send: Send, status: int, message: str, request_id: str) -> None:
@@ -91,7 +97,7 @@ class RequestContextMiddleware:
             logger.info(
                 "%s %s %d %.1fms request_id=%s",
                 scope["method"],
-                scope["path"],
+                _path_for_log(scope),
                 status,
                 ms,
                 request_id,

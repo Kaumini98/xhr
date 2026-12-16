@@ -1,14 +1,26 @@
 """Shared test fixtures."""
 
+import asyncio
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
 import httpx
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
+from sqlalchemy import text
+from testcontainers.community.postgres import PostgresContainer
 
 from app.core.config import Settings
+from app.core.db import create_engine
 from app.main import create_app
+from tools.seed_employees import seed
 
+ROOT = Path(__file__).parents[1]
 WEB_ORIGIN = "http://localhost:5173"
 MAX_BYTES = 1024
 # Synthetic personal data: must never appear in logs.
@@ -49,3 +61,52 @@ def no_real_llm_calls(monkeypatch: pytest.MonkeyPatch) -> None:
         raise RuntimeError("Tests must not call the real LLM API: use FakeLLM or MockTransport")
 
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", blocked)
+
+
+# --- Tests that need a real database ----------------------------------------
+
+
+@pytest.fixture(scope="session")
+def server() -> Iterator[Settings]:
+    # Synthetic credentials for a throwaway container.
+    with PostgresContainer("postgres:16", username="xhr", password="test-only", dbname="xhr") as pg:
+        url = SecretStr(pg.get_connection_url(driver=None))
+        yield Settings(_env_file=None, app_env="test", database_url=url)
+
+
+def alembic_config(settings: Settings) -> Config:
+    config = Config(str(ROOT / "alembic.ini"))
+    config.attributes["settings"] = settings
+    return config
+
+
+@pytest.fixture
+def db(server: Settings) -> Iterator[Settings]:
+    """An empty database with all tables; the tables are removed after the test."""
+    config = alembic_config(server)
+    command.upgrade(config, "head")
+    yield server
+    command.downgrade(config, "base")
+
+
+def run_sql(settings: Settings, sql: str, **values: Any) -> list[Any]:
+    """Run one SQL command, save it, and return its rows (if it gives any)."""
+
+    async def run() -> list[Any]:
+        engine = create_engine(settings)
+        try:
+            async with engine.begin() as conn:
+                result = await conn.execute(text(sql), values)
+                return [tuple(row) for row in result] if result.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+@pytest.fixture
+def seeded_client(db: Settings) -> Iterator[TestClient]:
+    """The real app on the throwaway database with the 50 fake employees."""
+    asyncio.run(seed(db))
+    with TestClient(create_app(db)) as client:  # "with" runs the app's start and stop steps
+        yield client

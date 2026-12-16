@@ -15,4 +15,5 @@ def create_engine(settings: Settings) -> AsyncEngine:
     url = make_url(settings.database_url.get_secret_value()).set(drivername="postgresql+asyncpg")
     # hide_parameters keeps the values we send (names, phone numbers) out of error messages.
     # PostgreSQL's own text can still contain them, so log only the type of a database error.
-    return create_async_engine(url, hide_parameters=True)
+    # pool_pre_ping replaces a connection that died, e.g. after PostgreSQL restarted.
+    return create_async_engine(url, hide_parameters=True, pool_pre_ping=True)

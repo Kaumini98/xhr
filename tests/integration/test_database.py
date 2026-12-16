@@ -5,62 +5,16 @@ Uses a real, throwaway PostgreSQL 16 (needs Docker). Your own database is never 
 
 import asyncio
 import re
-from collections.abc import Iterator
-from pathlib import Path
-from typing import Any
 
 import pytest
 from alembic import command
-from alembic.config import Config
-from pydantic import SecretStr
-from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from testcontainers.community.postgres import PostgresContainer
 
 from app.core.config import Settings
-from app.core.db import create_engine
+from tests.conftest import alembic_config, run_sql
 from tools.seed_employees import seed
 
-ROOT = Path(__file__).parents[2]
 ADD_USER = "INSERT INTO users (employee_id, phone_number) VALUES (:employee_id, :phone)"
-
-
-@pytest.fixture(scope="module")
-def server() -> Iterator[Settings]:
-    # Synthetic credentials for a throwaway container.
-    with PostgresContainer("postgres:16", username="xhr", password="test-only", dbname="xhr") as pg:
-        url = SecretStr(pg.get_connection_url(driver=None))
-        yield Settings(_env_file=None, app_env="test", database_url=url)
-
-
-def alembic_config(settings: Settings) -> Config:
-    config = Config(str(ROOT / "alembic.ini"))
-    config.attributes["settings"] = settings
-    return config
-
-
-@pytest.fixture
-def db(server: Settings) -> Iterator[Settings]:
-    """An empty database with all tables; the tables are removed after the test."""
-    config = alembic_config(server)
-    command.upgrade(config, "head")
-    yield server
-    command.downgrade(config, "base")
-
-
-def run_sql(settings: Settings, sql: str, **values: Any) -> list[Any]:
-    """Run one SQL command, save it, and return its rows (if it gives any)."""
-
-    async def run() -> list[Any]:
-        engine = create_engine(settings)
-        try:
-            async with engine.begin() as conn:
-                result = await conn.execute(text(sql), values)
-                return [tuple(row) for row in result] if result.returns_rows else []
-        finally:
-            await engine.dispose()
-
-    return asyncio.run(run())
 
 
 def table_names(settings: Settings) -> set[str]:
