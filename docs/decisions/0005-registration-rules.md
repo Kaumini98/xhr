@@ -2,6 +2,10 @@
 
 Date: 2026-12-16 | Status: Accepted | Phase: 1 | Task: T1.3
 
+Evidence of approval: the senior's confirmation on 2026-12-16, reported by Kaumini98. It covers
+two points: if two employees share a phone in the HR records, only the first can register; and
+Employee IDs use capital letters, digits, `.`, `_` and `-`.
+
 ## Context
 A worker opens an account with an Employee ID and the phone number HR has for them. Anyone can
 reach the registration page, so error messages must help the worker without telling a stranger
@@ -29,4 +33,4 @@ ID is not registered, the phone is not used by another account.
   system must stay on development machines with fake data until then.
 
 ## Revisit when
-The real Employee ID format is known, or HR reports that many workers share a phone.
+HR reports that many workers share a phone, or the Employee ID format changes.
