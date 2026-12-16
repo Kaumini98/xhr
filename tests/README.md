@@ -12,12 +12,12 @@ IDs come from `docs/reference/web-change-plan.md`.
 
 | ID | Type | Title | Given | When | Then | Automated in |
 | --- | --- | --- | --- | --- | --- | --- |
-| P0-U1 | Unit | Chat message is checked | The chat API | An empty, spaces-only, missing or over-long (more than 1000 characters) message is sent | It is refused with a 422 error; exactly 1000 characters is accepted | `tests/unit/test_chat.py` |
+| P0-U1 | Unit | Chat message is checked | The chat API | An empty, spaces-only, missing or over-long (more than 1000 characters) message is sent | It is refused with a 422 error; exactly 1000 characters is accepted | `tests/integration/test_chat.py` |
 | P0-U2 | Unit | One error format | The API | A request fails (not found, wrong method, bad data, too large, crash) | The error is JSON with a code, message and request ID, and never repeats the data sent | `tests/unit/test_errors.py` |
 | P0-I1 | Integration | Web app runs in Compose | `make up` has run | The web page and its code files are requested | The page loads and the code compiles | `tests/integration/test_web_container.py` |
 | P0-I2 | Integration | Health notices a stopped service | PostgreSQL and Valkey are running | One of them is stopped | `/health` answers 503 and names the service that is down | `tests/integration/test_health_dependencies.py` |
 | P0-S1 | Security | Only our web app, only small requests | CORS and the size limit are set | Another website calls the API, or a request is over the limit | The other origin is not allowed; the large request gets 413 | `tests/security/test_api_security.py` |
-| P0-E1 | Conversation | Hello is echoed | `make up` has run | "hello" is typed in a real browser | "XHR: hello" appears in under 3 seconds | `web/e2e/chat.spec.ts` |
+| P0-E1 | Conversation | Hello is echoed | `make up` and `make seed` have run; a fake worker is logged in; no LLM key (outside CI the test types "help" instead, so it never calls the real model) | "hello" is typed in a real browser | "XHR: hello" appears in under 3 seconds | `web/e2e/chat.spec.ts` |
 
 ## Phase 1
 
@@ -25,15 +25,21 @@ IDs come from `docs/reference/web-change-plan.md`.
 | --- | --- | --- | --- | --- | --- | --- |
 | P1-U1 | Unit | PIN is only stored as a hash | A chosen PIN | It is saved and checked | The right PIN passes, a wrong one fails, and the plain PIN is stored nowhere | `tests/unit/test_pin.py`, `tests/integration/test_login.py` |
 | P1-U2 | Unit | Three wrong PINs lock | A fake clock | Three wrong PINs are tried | Locked, also for the right PIN; open again after exactly 30 minutes | `tests/unit/test_pin.py`, `tests/integration/test_login.py` |
+| P1-U4 | Unit | Memory is limited | A fake clock and a throwaway Valkey | 12 turns are saved, then time passes | Only the last 10 are kept; all are gone 30 minutes after the last message | `tests/integration/test_memory.py` |
 | P1-I1 | Integration | Registration works | A fake employee | They look up their ID and register with the HR phone | The right name, company and section are shown; one account exists | `tests/integration/test_registration.py` |
 | P1-I2 | Integration | Unknown Employee ID | The fake employees | An ID that does not exist is looked up or registered | "Employee ID not found" and no data | `tests/integration/test_registration.py` |
+| P1-I3 | Integration | Too many messages | A logged-in worker | 21 messages are sent within a minute | The last one gets a polite 429; another worker can still chat | `tests/integration/test_rate_limit.py` |
 | P1-I5 | Integration | Employee ID used twice | A registered employee | The same ID registers again | Refused with its own message | `tests/integration/test_registration.py` |
 | P1-I6 | Integration | Phone used twice | Two employees share a phone in HR records | Both register | The second is refused with its own message | `tests/integration/test_registration.py` |
 | P1-I7 | Integration | Two at the same moment | One employee | Several registrations arrive together | Exactly one account exists | `tests/integration/test_registration.py` |
-| P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section. The rate-limit half is added in T1.7 | `tests/access/test_lookup_access.py` |
+| P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section; lookup 11 within a minute is refused | `tests/access/test_lookup_access.py` |
+| P1-E1 | Conversation | Name is remembered | A logged-in worker and `FakeLLM` | They say their name, ask for it 5 turns later, type "reset" and ask again | The model receives the name before the reset, and not after it | `tests/conversation/test_memory.py` |
 
 The other T1.3 checks are in the same files and in `web/src/Register.test.tsx`. The other T1.4
 checks are in the P1-U1 files and in `web/src/Login.test.tsx`.
+
+The other T1.6 and T1.7 checks are in the P1-U4, P1-E1 and P1-I3 files, in
+`tests/integration/test_chat.py` and in `web/src/Chat.test.tsx`.
 
 T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.py`
 (`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use

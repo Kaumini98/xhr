@@ -6,8 +6,8 @@ a REST API (FastAPI), which uses PostgreSQL and Valkey.
 Valkey is the open-source version of Redis. It works the same way, so some names still say
 `redis`: the Docker service, `REDIS_URL`, `REDIS_HOST_PORT` and the `/health` answer.
 
-**Today (Phase 1, in progress):** you can register, set a PIN and log in. The chat page
-sends your message back. There are no HR answers yet.
+**Today (Phase 1, in progress):** you can register, set a PIN, log in and chat. XHR
+remembers the last 10 turns for 30 minutes. There are no HR answers yet.
 
 This project is company confidential. Use synthetic (made-up) data only.
 
@@ -53,7 +53,10 @@ run `make up` again:
 | API docs (try requests in the browser) | <http://localhost:8000/docs> |
 | Health of the API, PostgreSQL and Valkey | <http://localhost:8000/health> |
 
-Type `hello` on the web page. You should see `XHR: hello`.
+The chat needs a login: first add the fake employees and register (see the next section). Then
+type `hello`. Without an `LLM_API_KEY` in `.env`, XHR repeats your message. With a key, the real
+model answers. It has no XHR rules until T1.9, so it can invent things. Type `help` to see what
+XHR can do, or `reset` to make it forget the conversation.
 
 `make down` stops everything and keeps the database data.
 
@@ -82,6 +85,7 @@ make reset-pin ID=EMP0001    # remove a forgotten PIN; the worker then sets a ne
 make lint           # style, formatting and types (Python and web)
 make e2e-install    # once only: downloads the browser used by the browser test
 make up             # P0-I1 and P0-E1 need the running stack
+make seed           # P0-E1 logs in as fake employee EMP0050
 make test           # all tests: web, Python and browser
 ```
 
@@ -115,6 +119,8 @@ They live in `.env`. Example values are in [.env.example](.env.example). Never c
 | `WEB_ORIGIN` | The only web address allowed to call the API (CORS) |
 | `VITE_API_URL` | The API address used by the browser |
 | `MAX_REQUEST_BYTES` | Largest request the API accepts |
+| `CHAT_LIMIT_PER_MINUTE` | Chat messages a minute for one worker |
+| `IP_LIMIT_PER_MINUTE` | Requests a minute from one IP address to each of lookup, register, PIN and login |
 | `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL` | Which language model to use and where it is |
 | `LLM_API_KEY` | Key for the language model (secret) |
 | `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | How long to wait, and how many extra tries |

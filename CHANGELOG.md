@@ -15,8 +15,13 @@ Important changes to XHR, newest first. Task IDs are in brackets.
 - PIN, login and 15-minute sessions; 3 wrong PINs lock an account for 30 minutes;
   `make unlock` and `make reset-pin` for admins
   (T1.4, [decision 0006](docs/decisions/0006-pin-and-sessions.md))
+- Conversation memory: the last 10 turns, deleted after 30 minutes; `reset` and `help` commands
+  (T1.6, [decision 0007](docs/decisions/0007-memory-and-rate-limits.md))
+- Rate limits: 20 chat messages a minute per worker; 10 requests a minute per IP address for
+  lookup, register, PIN and login (T1.7)
 
 ### Changed
+- The chat needs a login, and uses the real model when `LLM_API_KEY` is set (T1.6)
 - `httpx` is now installed with the app, not only for tests (T1.1)
 - `make up` creates or updates the database tables before the API starts (T1.3)
 - The access log shows the path pattern, never what a user typed in the path (T1.3)
