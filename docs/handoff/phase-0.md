@@ -1,6 +1,6 @@
 # Phase 0 handoff: Foundations
 
-Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.7 in review) | Tag: `phase-0-gate` (not created yet)
+Author: Kaumini98 | Planned: day 1 to 3 | Actual: 8 to 15 Dec 2026 (T0.1 to T0.7 built, in review) | Tag: `phase-0-gate` (not created yet)
 
 ## 1. Summary
 A user can open the XHR web page, type a message and see the API send it back. The whole
@@ -9,18 +9,19 @@ first: gate G0 is not met yet**, because no Phase 0 pull request is merged into 
 senior will review and merge them, and the gate date is still pending.
 
 ## 2. Scope delivered
-Compared with [web-change-plan.md](../reference/web-change-plan.md). "Built" means finished
-with green CI but not merged, so it does not meet the plan's definition of done.
+Compared with [web-change-plan.md](../reference/web-change-plan.md). "Built, in review"
+means the work is finished and its pull request is open. By the plan's definition of done, a
+task is Done only after it is merged to `main`.
 
 | Task | Status | Note |
 | --- | --- | --- |
-| T0.1 Repo layout and tools | Partly: built, not merged | PR #1. It came before CI; its code is tested by CI in the later PRs |
-| T0.2 Docker Compose and `/health` | Partly: built, not merged | PR #3 |
-| T0.3 REST API skeleton | Partly: built, not merged | PR #5. Replaces the WhatsApp webhook (PR #4, closed) |
-| T0.4 React app scaffold | Partly: built, not merged | PR #6 |
-| T0.5 Echo chat | Partly: built, not merged | PR #7 |
-| T0.6 CI | Partly: built, not merged | PR #2; web checks added in PR #6 |
-| T0.7 Documents and task board | Done (in review, PR #8) | Documents written; task board up to date |
+| T0.1 Repo layout and tools | Built, in review (PR #1) | It came before CI; its code is tested by CI in the later PRs |
+| T0.2 Docker Compose and `/health` | Built, in review (PR #3) | Redis replaced by Valkey in PR #9 |
+| T0.3 REST API skeleton | Built, in review (PR #5) | Replaces the WhatsApp webhook (PR #4, closed) |
+| T0.4 React app scaffold | Built, in review (PR #6) | |
+| T0.5 Echo chat | Built, in review (PR #7) | |
+| T0.6 CI | Built, in review (PR #2) | Web checks added in PR #6 |
+| T0.7 Documents and task board | Built, in review (PR #8) | Documents written; task board up to date |
 
 **Gate G0**
 
