@@ -116,11 +116,13 @@ All three are **Accepted**, based on the senior's written reply of 15 Dec.
 | T0.4 | 0.5 | 0.5 | - |
 | T0.5 | 0.5 | 0.25 | T0.3 and T0.4 had already built the error format, the API call helper, CI and the web container, so T0.5 only added one endpoint and one page |
 | T0.6 | 0.25 | 0.5 | Includes 0.25 on 10 Dec for editor setup and planning |
-| T0.7 | 0.25 | 0.1 so far | Not finished |
+| T0.7 | 0.25 | 0.25 | - |
+| Valkey switch | - | 0.1 | Not planned: added after decision 0003 was accepted |
 
-Total: estimated 3.0, actual 2.85 so far. Tool setup on 8 Dec (1.0 in the session note) is
+Total: estimated 3.0, actual 3.0 for T0.1 to T0.7, or 3.1 with the Valkey switch. Tool setup on 8 Dec (1.0 in the session note) is
 not in the estimate or this total. By the calendar, the phase was planned for 3 working days
 but ran from 8 to 15 Dec, with work on 8, 9, 10, 11, 12 and 15 Dec.
+The Valkey switch followed on 16 Dec.
 
 What I would estimate differently next time: estimate tasks that build on earlier foundations
 lower, and estimate first-time setup (tools, Docker, CI) higher, because setup made Phase 0
