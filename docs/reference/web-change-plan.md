@@ -1,5 +1,48 @@
 XHR web version: change plan for all phases
-Dec 12, 2026 · kaumini
+Dec 12, 2026 · kaumini · updated Dec 16, 2026
+
+## Agreements with the senior (recorded 2026-12-16)
+
+This section wins over everything below it, and over Phases.pdf and Plan.pdf.
+Items marked **proposed** still need the senior's confirmation.
+
+**Schedule: the whole project in 3 weeks**
+
+| Week | Work |
+| --- | --- |
+| 1 | Phases 1 and 2 |
+| 2 | Phases 3 and 4 |
+| 3 | Phases 5, 6 and 7, then handover |
+
+The "days" and "Est." figures below are the original estimates, kept for reference only.
+
+**Way of working**
+- One pull request per phase (Phase 1 uses the branch `phase-1/identity`).
+- One gate review per week, instead of one per phase.
+- Eval sets have 20 items each. Pass marks stay as percentages.
+- One user test, at the end. It replaces the separate user tests in Phases 4, 5 and 7.
+- All automatic tests and privacy checks stay, except the language tests listed next.
+
+**English only**
+- No Sinhala, Tamil or Singlish. T1.5 (language detection) is removed.
+- **Proposed:** P1-U3 (language detector) is dropped with T1.5.
+- **Proposed:** T1.10 and P1-V1 become 20 English messages that check XHR stays on topic and
+  never invents pay data. Pass mark: 17 of 20.
+
+**Registration and access**
+- The worker sets a PIN after registration (T1.4 as planned).
+- The lookup shows name, company and section only. There is one company with several sections.
+- The phone number must match HR records and must not be used by another account.
+- Staff accounts (supervisor, HR officer, committee member, manager) are created by an admin.
+
+**Language model (LLM)**
+- DeepSeek, for development only and with synthetic data only
+  ([decision 0004](../decisions/0004-deepseek-for-development.md)).
+- All calls go through the `LLMClient` wrapper, so settings can change the provider.
+- The choice must be reviewed before any pilot with real data.
+
+The text below is the plan of Dec 12, with the lines that disagreed with this section corrected.
+
 Summary
 XHR becomes a browser-based HR assistant: a React web app talking to a FastAPI REST backend, with WhatsApp and voice removed. About 80% of the original plan carries over unchanged, because the HR tools, policy search, workflows, grievances and analytics do not depend on the channel.
 What changes
@@ -26,20 +69,20 @@ A new user registers with Employee ID and phone number; both must be unique, and
 1.
 The user types an Employee ID.
 2.
-The system looks it up and shows the employee's name and company details (company, plant, department) so the user can confirm it is them. An unknown ID shows "Employee ID not found. Please check the number or contact HR."
+The system looks it up and shows the employee's name, company and section so the user can confirm it is them. An unknown ID shows "Employee ID not found. Please check the number or contact HR."
 3.
 The user enters their phone number.
 4.
 Before creating the account, the system checks both values:
 Employee ID already registered → "This Employee ID is already registered. Contact HR if this is not you."
 Phone number already registered → "This phone number is already linked to another account."
-Phone number does not match the one in HR records → "Phone number does not match our records. Contact HR." (if HR records hold a phone number)
+Phone number does not match the one in HR records → "Phone number does not match our records. Contact HR."
 5.
 Both checks pass → the account is created and the action is written to the audit log.
 The database enforces the rule too: employee_id and phone_number each have a unique constraint on the user table, so two requests at the same moment cannot both succeed.
-Access question to settle with the senior. With no login step, anyone who knows a colleague's Employee ID could open the chat and read that person's payslip. That breaks the plan's rule "each worker sees only their own data." Two safeguards are recommended:
+Access (settled 2026-12-16: both safeguards are used). With no login step, anyone who knows a colleague's Employee ID could open the chat and read that person's payslip. That breaks the plan's rule "each worker sees only their own data." Two safeguards are used:
 After registration, the user sets a 4-digit PIN (stored as an Argon2 hash) and enters it to start a session; 3 wrong PINs lock the account for 30 minutes, as in the original plan.
-The lookup in step 2 is rate-limited and shows only name and company, so it cannot be used to list employees.
+The lookup in step 2 is rate-limited and shows only name, company and section, so it cannot be used to list employees.
 Phase 0: Foundations (3 days)
 Goal: "hello" typed in the browser is echoed back by the API, the whole stack starts with make up, and CI is green for backend and frontend.
 2 / 10
@@ -102,7 +145,7 @@ Browser test: typing "hello" shows the echo in under 3 seconds (Playwright)
 Gate G0: "hello" from the browser is echoed; make up starts API, web, Postgres and Redis on a clean machine; CI green.
 Decisions to record: remove the WhatsApp channel (scope change); React + Vite for the web app; API versioning under /api/v1.
 Phase 1: Identity and secure conversation (7 days)
-Goal: a worker registers with Employee ID and phone number, chats in the web app in their language, is remembered, and every action is audited. Seven of ten tasks are unchanged.
+Goal: a worker registers with Employee ID and phone number, chats in the web app in English, is remembered, and every action is audited. T1.5 is removed.
 ID
 Task
 Est.
@@ -116,17 +159,17 @@ employees, companies and users tables (unique employee_id, unique phone_number);
 0.5
 phone_bindings becomes users; company table added
 T1.3
-Registration: GET /api/v1/employees/{id}/lookup (name + company only) and POST /api/v1/register with the duplicate checks; registration page in React
+Registration: GET /api/v1/employees/{id}/lookup (name, company and section only) and POST /api/v1/register with the duplicate checks; registration page in React
 1
 Replaces WhatsApp enrolment
 T1.4
 Session security: PIN set after registration (Argon2), session token, 15-minute verified session in Redis, lockout after 3 wrong PINs, HR unlock
 1
-PIN kept if the senior agrees (see Registration)
+PIN kept (agreed 2026-12-16)
 T1.5
-Language handling for text: Sinhala, Tamil, English, Singlish
-0.75
-Unchanged, if languages stay (open question)
+Language handling for text
+—
+Removed (English only)
 4 / 10
 ID Task Est. Change
 T1.6
@@ -146,16 +189,17 @@ System prompt v1 with version number
 0.5
 Unchanged
 T1.10
-Eval set v1: 60 messages with expected reply language
+Eval set v1: 20 English messages; XHR stays on topic and never invents pay data
 0.75
-Unchanged
-Tests: P1-U1 to U4, P1-I4, P1-P1, P1-E1 and P1-V1 stay as written. Changed and new:
+Changed (proposed)
+Tests: P1-U1, P1-U2, P1-U4, P1-I4, P1-P1 and P1-E1 stay as written. P1-U3 is dropped (proposed).
+Changed and new:
 ID
 Type
 What it proves
 P1-I1
 Integration
-Registration succeeds with a valid Employee ID and phone number, and shows the right name and company
+Registration succeeds with a valid Employee ID and phone number, and shows the right name, company and section
 P1-I2
 Integration
 An unknown Employee ID gets "not found" and no data
@@ -173,8 +217,11 @@ Integration
 Two registrations sent at the same moment create exactly one account
 P1-A1
 Access
-The lookup endpoint returns only name and company, and is rate-limited
-Decisions to record: registration rules and error messages; whether a PIN is used after registration; how to handle one phone shared by two workers (now blocked by the unique phone rule).
+The lookup endpoint returns only name, company and section, and is rate-limited
+P1-V1
+LLM eval
+XHR stays on topic and never invents pay data in at least 17 of 20 English messages (proposed)
+Decisions to record: registration rules and error messages; how to handle one phone shared by two workers (now blocked by the unique phone rule).
 5 / 10
 Phases 2 to 6
 These phases keep their goals, lengths, tests and gates; only the tasks below change. Every other task runs as written in Phases.pdf.
@@ -331,12 +378,4 @@ Update the task board (Phase 0, 1, 4, 7 rows) to match this plan
 Merge PRs #1, #2, #3 in order; close PR #4
 Start new T0.3 (REST API skeleton) from main
 Open questions
-These need the senior's answer before Phase 1 starts; Phase 0 can go ahead now.
-Access after registration: is a PIN (or another check) used each session, so one worker cannot read another's payslip by typing their Employee ID?
-9 / 10
-Languages: do Sinhala, Tamil and Singlish text replies stay, now that voice is removed?
-Company details: which fields does the lookup show (company name, plant, department, line)? Is there more than one company?
-Phone check: does registration compare the phone number with HR records, or only check it is not already used?
-Staff users: do supervisors, HR officers, committee members and managers register the same way, or are their accounts created by an admin?
-Timeline: does the project stay at 70 working days?
-10 / 10
+All six questions were answered on 2026-12-16; see "Agreements with the senior" at the top.

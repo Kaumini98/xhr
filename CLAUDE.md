@@ -12,6 +12,15 @@ I am a beginner programmer. Explain what you do in simple words, and explain new
 - Docker Compose, GitHub Actions, pytest.
 - No WhatsApp and no speech (voice in/out): both are removed from scope.
 
+- LLM: DeepSeek for development only (synthetic data), always through `LLMClient` in app/core/llm.py. Review before any pilot with real data (decision 0004).
+
+## Agreements with my senior (2026-12-16; details at the top of web-change-plan.md)
+- 3 weeks: week 1 = Phases 1-2, week 2 = Phases 3-4, week 3 = Phases 5-7 + handover.
+- One PR per phase, one gate review per week, eval sets of 20 items, one user test at the end. All automatic tests and privacy checks stay.
+- English only: no Sinhala, Tamil or Singlish. T1.5 is removed.
+- PIN after registration. Lookup shows name, company and section only (one company, several sections).
+- Phone must match HR records and not be already used. Staff accounts are created by an admin.
+
 ## Rules
 - Work only on the task ID I give you. Do not start later-phase features.
 - Every test function includes its test ID: e.g. `def test_P0_U2_error_has_request_id()`.
@@ -21,4 +30,5 @@ I am a beginner programmer. Explain what you do in simple words, and explain new
 - New dependency: pin the version, permissive licence only (MIT/Apache-2.0/BSD), and tell me why.
 - Keep changes small (under ~400 lines per task).
 - Commit messages: Conventional Commits (feat:, fix:, test:, docs:, chore:, ci:).
+- Normal tests never call the real LLM API: use `FakeLLM`. Never log message content, only counts, model, timing and cost.
 - Run `make lint` and `make test` before saying a task is done.
