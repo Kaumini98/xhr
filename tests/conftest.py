@@ -1,6 +1,7 @@
 """Shared test fixtures."""
 
 import asyncio
+import logging
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -34,6 +35,25 @@ PHONE = "0771234567"
 SECRET_TEXT = "synthetic private message"
 # The PIN of every fake worker that logs in.
 PIN = "2580"
+AUDIT_TEXT = "SELECT (to_jsonb(audit_log) - 'id' - 'at')::text FROM audit_log ORDER BY id"
+
+# What P1-P1 scans after all other tests: the app's log lines and the audit rows of every test.
+RUN_LOGS: list[str] = []
+RUN_AUDIT: list[str] = []
+
+
+class _KeepLines(logging.Handler):
+    def emit(self, record: logging.LogRecord) -> None:
+        RUN_LOGS.append(self.format(record))
+
+
+logging.getLogger("app").addHandler(_KeepLines())
+logging.getLogger("app").setLevel(logging.DEBUG)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Run the scan of the whole test run last (sorting keeps the order of the others)."""
+    items.sort(key=lambda item: item.name == "test_P1_P1_whole_test_run_has_no_personal_data")
 
 
 class EchoIn(BaseModel):
@@ -99,6 +119,7 @@ def db(server: Settings) -> Iterator[Settings]:
     config = alembic_config(server)
     command.upgrade(config, "head")
     yield server
+    RUN_AUDIT.extend(audit_text(server))
     command.downgrade(config, "base")
     with Redis.from_url(server.redis_url.get_secret_value()) as redis:
         redis.flushall()
@@ -117,6 +138,11 @@ def run_sql(settings: Settings, sql: str, **values: Any) -> list[Any]:
             await engine.dispose()
 
     return asyncio.run(run())
+
+
+def audit_text(settings: Settings) -> list[str]:
+    """Every audit row as text, without the row number and the time."""
+    return [row for (row,) in run_sql(settings, AUDIT_TEXT)]
 
 
 class FakeClock:

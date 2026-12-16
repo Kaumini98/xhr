@@ -79,6 +79,15 @@ make unlock ID=EMP0001       # unlock an account after 3 wrong PINs
 make reset-pin ID=EMP0001    # remove a forgotten PIN; the worker then sets a new one
 ```
 
+To read the audit log (who did what with an account, and when):
+
+```bash
+docker compose exec postgres psql -U xhr -d xhr -c "SELECT * FROM audit_log ORDER BY id"
+```
+
+Rows can be added but never changed or removed
+([decision 0008](docs/decisions/0008-audit-log.md)).
+
 ## Check your code
 
 ```bash

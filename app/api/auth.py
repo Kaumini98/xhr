@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 
 from app.api.registration import Engine
-from app.core import pin, registration
+from app.core import audit, pin, registration
 from app.core.rate_limit import limit_by_ip
 from app.core.sessions import SESSION_TIME, Session, SessionStore
 
@@ -102,10 +102,15 @@ async def login(
 
 
 @router.post("/logout", status_code=204)
-async def logout(request: Request, response: Response, sessions: Sessions) -> None:
+async def logout(request: Request, response: Response, engine: Engine, sessions: Sessions) -> None:
     """End the session and remove the cookie. Also fine when nobody is logged in."""
     if token := request.cookies.get(COOKIE):
+        session = await sessions.find(token)
+        # First, so the worker is logged out even if the audit row cannot be saved.
         await sessions.end(token)
+        if session is not None:
+            async with engine.begin() as conn:
+                await audit.record(conn, "logout", "ok", session.employee_id)
     response.delete_cookie(COOKIE, path=COOKIE_PATH)
 
 

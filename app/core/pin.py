@@ -15,9 +15,10 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from app.core.audit import Action, record
 from app.core.clock import Clock
 from app.core.models import User
-from app.core.registration import RegistrationRefused, clean_employee_id, clean_phone
+from app.core.registration import RegistrationRefused, clean_phone, id_or_blank
 
 logger = logging.getLogger("app.auth")
 
@@ -117,10 +118,7 @@ def after_try(
 async def _set_pin(engine: AsyncEngine, typed_id: str, typed_phone: str, pin: str) -> None:
     check_new_pin(pin)
     phone = clean_phone(typed_phone)
-    try:
-        employee_id = clean_employee_id(typed_id)
-    except RegistrationRefused:
-        raise PinRefused("no_account") from None
+    employee_id = id_or_blank(typed_id)
     account = (User.employee_id == employee_id, User.phone_number == phone)
     async with engine.begin() as conn:
         row = (await conn.execute(select(User.pin_hash).where(*account))).one_or_none()
@@ -136,6 +134,7 @@ async def _set_pin(engine: AsyncEngine, typed_id: str, typed_phone: str, pin: st
                 .returning(User.id)
             )
             if saved is not None:
+                await record(conn, "set_pin", "ok", employee_id)
                 return
         raise PinRefused("pin_exists")
 
@@ -146,6 +145,9 @@ async def set_pin(engine: AsyncEngine, employee_id: str, phone: str, pin: str) -
         await _set_pin(engine, employee_id, phone, pin)
     except (PinRefused, RegistrationRefused) as refused:
         logger.info("set_pin result=%s", refused.result)
+        # A new transaction, because the refusal has just undone the first one.
+        async with engine.begin() as conn:
+            await record(conn, "set_pin", refused.result, id_or_blank(employee_id))
         raise
     logger.info("set_pin result=ok")
 
@@ -178,18 +180,19 @@ async def _try_pin(conn: AsyncConnection, clock: Clock, employee_id: str, pin: s
     )
     if correct:
         return "ok"
-    return "wrong_pin" if locked_until is None else "locked"
+    if locked_until is None:
+        return "wrong_pin"
+    await record(conn, "lockout", "ok", employee_id)  # only for the try that starts the lock
+    return "locked"
 
 
 async def check_login(engine: AsyncEngine, clock: Clock, typed_id: str, pin: str) -> str:
     """Return the employee ID if the PIN is right, or raise PinRefused."""
-    try:
-        employee_id = clean_employee_id(typed_id)
-    except RegistrationRefused:
-        employee_id = ""  # matches nobody
+    employee_id = id_or_blank(typed_id)
     async with engine.begin() as conn:
         result = await _try_pin(conn, clock, employee_id, pin)
-    # Raised only here, after the new count is saved.
+        await record(conn, "login", result, employee_id)
+    # Raised only here, after the new count and the audit row are saved.
     logger.info("login result=%s", result)
     if result != "ok":
         raise PinRefused(result)
@@ -201,7 +204,7 @@ async def check_login(engine: AsyncEngine, clock: Clock, typed_id: str, pin: str
 
 async def clear_lock(engine: AsyncEngine, typed_id: str, remove_pin: bool = False) -> str:
     """Remove the lock, and the PIN too if asked. Returns the employee ID."""
-    employee_id = clean_employee_id(typed_id)
+    employee_id = id_or_blank(typed_id)
     changes: dict[str, object] = {"failed_pin_attempts": 0, "locked_until": None}
     if remove_pin:
         changes["pin_hash"] = None
@@ -209,6 +212,9 @@ async def clear_lock(engine: AsyncEngine, typed_id: str, remove_pin: bool = Fals
         found = await conn.scalar(
             update(User).where(User.employee_id == employee_id).values(**changes).returning(User.id)
         )
+        action: Action = "reset_pin" if remove_pin else "unlock"
+        outcome = "unknown_id" if found is None else "ok"
+        await record(conn, action, outcome, employee_id, actor="admin")
     if found is None:
         raise RegistrationRefused("unknown_id")
     return employee_id

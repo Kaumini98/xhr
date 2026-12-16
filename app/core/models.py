@@ -3,6 +3,7 @@
     companies -> sections -> employees -> users
 
 `employees` is the HR record. `users` holds XHR accounts: at most one per employee.
+`audit_log` stands alone: what happened to the accounts.
 After changing a class here, add a migration in migrations/versions/ as well.
 Never log an employee's name or phone number.
 """
@@ -10,6 +11,7 @@ Never log an employee's name or phone number.
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -80,3 +82,23 @@ class User(Base):
     pin_hash: Mapped[str | None] = mapped_column(String(200))
     failed_pin_attempts: Mapped[int] = mapped_column(server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AuditEntry(Base):
+    """One event (T1.8). Add rows only with app/core/audit.py; the database refuses changes."""
+
+    __tablename__ = "audit_log"
+    # Only small letters and "_": a phone number, PIN or date does not fit, even by mistake.
+    __table_args__ = tuple(
+        CheckConstraint(f"{name} ~ '^[a-z_]+$'", name=f"{name}_is_code")
+        for name in ("actor", "action", "outcome")
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    actor: Mapped[str] = mapped_column(String(30))
+    # Empty if the typed ID is not a real employee. Not a foreign key on purpose: audit rows
+    # must not stop HR from deleting an employee.
+    employee_id: Mapped[str | None] = mapped_column(String(20))
+    action: Mapped[str] = mapped_column(String(30))
+    outcome: Mapped[str] = mapped_column(String(30))

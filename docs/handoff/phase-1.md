@@ -1,0 +1,18 @@
+# Phase 1 handoff: Identity and secure conversation
+
+Status: in progress. This file collects points for the handoff while Phase 1 is being built. The
+other sections (see `docs/templates/phase-handoff.md`) are filled in at the end of the phase.
+
+## To decide before any pilot with real data
+
+**Audit log** (T1.8, [decision 0008](../decisions/0008-audit-log.md))
+- [ ] **Add a separate database role.** The trigger stops mistakes in our code, but not a person
+  who has the database password. The app should log in as a user that can only add audit rows.
+- [ ] **Record which admin did it.** Today the audit log only says `admin`. This needs the staff
+  accounts, which come later.
+- [ ] **Decide how long to keep audit rows.** They are never deleted. "Delete my data" in Phase 7
+  (P7-P1) also needs a way to make them anonymous, because they cannot be edited.
+
+Decisions [0004](../decisions/0004-deepseek-for-development.md),
+[0006](../decisions/0006-pin-and-sessions.md) and
+[0007](../decisions/0007-memory-and-rate-limits.md) list more points to review before a pilot.

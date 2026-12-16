@@ -18,7 +18,7 @@ import uuid
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.errors import RequestTooLarge, error_body
-from app.core.masking import LONG_DIGITS
+from app.core.masking import mask_text
 
 logger = logging.getLogger("app.access")
 
@@ -36,7 +36,7 @@ def new_request_id() -> str:
 
 
 def _usable_caller_id(given: str | None) -> bool:
-    return bool(given and SAFE_REQUEST_ID.fullmatch(given) and not LONG_DIGITS.search(given))
+    return bool(given and SAFE_REQUEST_ID.fullmatch(given) and mask_text(given) == given)
 
 
 def _header(scope: Scope, name: str) -> str | None:

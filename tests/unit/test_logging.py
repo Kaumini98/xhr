@@ -18,6 +18,8 @@ def test_T0_3_mask_text_hides_only_long_digit_runs() -> None:
     assert mask_text("call 0771234567 now") == "call ******4567 now"
     assert mask_text("NIC 200012345678") == "NIC ********5678"
     assert mask_text("NIC 912345678V") == "NIC *****5678V"
+    for birthday in ("1990-05-17", "17/05/1990", "17.5.1990"):
+        assert mask_text(f"born {birthday}, ok") == "born [date], ok"
     # Short numbers stay readable: status codes, times, ports.
     assert mask_text("GET /x 404 12.5ms port 8000") == "GET /x 404 12.5ms port 8000"
 

@@ -24,7 +24,7 @@ def table_names(settings: Settings) -> set[str]:
 
 def test_T1_2_migration_goes_up_down_and_up(server: Settings) -> None:
     config = alembic_config(server)
-    tables = {"companies", "sections", "employees", "users"}
+    tables = {"companies", "sections", "employees", "users", "audit_log"}
 
     command.upgrade(config, "head")
     assert table_names(server) == tables

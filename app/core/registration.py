@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from app.core.audit import record
 from app.core.models import Company, Employee, Section, User
 
 logger = logging.getLogger("app.registration")
@@ -57,6 +58,14 @@ def clean_employee_id(typed: str) -> str:
     if not EMPLOYEE_ID.fullmatch(employee_id):
         raise RegistrationRefused("unknown_id")
     return employee_id
+
+
+def id_or_blank(typed: str) -> str:
+    """The cleaned Employee ID, or "" (which matches nobody) if it is impossible."""
+    try:
+        return clean_employee_id(typed)
+    except RegistrationRefused:
+        return ""
 
 
 def clean_phone(typed: str) -> str:
@@ -110,6 +119,7 @@ async def _register(engine: AsyncEngine, typed_id: str, typed_phone: str) -> Emp
         if new_id is None:
             taken = await conn.scalar(select(User.id).where(User.employee_id == employee_id))
             raise RegistrationRefused("phone_registered" if taken is None else "id_registered")
+        await record(conn, "register", "ok", employee_id)
     return details
 
 
@@ -119,6 +129,9 @@ async def register(engine: AsyncEngine, employee_id: str, phone: str) -> Employe
         details = await _register(engine, employee_id, phone)
     except RegistrationRefused as refused:
         logger.info("registration result=%s", refused.result)
+        # A new transaction, because the refusal has just undone the first one.
+        async with engine.begin() as conn:
+            await record(conn, "register", refused.result, id_or_blank(employee_id))
         raise
     logger.info("registration result=ok")
     return details
