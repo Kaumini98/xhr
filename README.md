@@ -6,8 +6,8 @@ a REST API (FastAPI), which uses PostgreSQL and Valkey.
 Valkey is the open-source version of Redis. It works the same way, so some names still say
 `redis`: the Docker service, `REDIS_URL`, `REDIS_HOST_PORT` and the `/health` answer.
 
-**Today (Phase 1, in progress):** you can register with an Employee ID and phone number, and the
-chat page sends your message back. There are no PINs or HR answers yet.
+**Today (Phase 1, in progress):** you can register, set a PIN and log in. The chat page
+sends your message back. There are no HR answers yet.
 
 This project is company confidential. Use synthetic (made-up) data only.
 
@@ -67,7 +67,14 @@ make seed       # adds 50 fake employees; safe to run twice
 `make migrate` updates the tables without restarting the API.
 
 To try registration, open the web page, press **Register** and use `EMP0001` with the phone
-number `0000000001` (up to `EMP0050` with `0000000050`).
+number `0000000001` (up to `EMP0050` with `0000000050`). Then choose a PIN and log in.
+
+Admin commands, while the stack is running:
+
+```bash
+make unlock ID=EMP0001       # unlock an account after 3 wrong PINs
+make reset-pin ID=EMP0001    # remove a forgotten PIN; the worker then sets a new one
+```
 
 ## Check your code
 
@@ -80,7 +87,7 @@ make test           # all tests: web, Python and browser
 
 - Without `make up`, tests P0-I1 and P0-E1 are **skipped**, not failed. CI does not
   allow skipped tests, so run `make up` first.
-- P0-I2 and the T1.2 tests start their own temporary PostgreSQL (and Valkey), so Docker must be running.
+- The database and login tests start their own temporary PostgreSQL and Valkey, so Docker must be running.
 - If the test browser does not start because Linux libraries are missing, run
   `cd web && npx playwright install --with-deps chromium`.
 - `make format` fixes most style problems. `make help` lists every command.

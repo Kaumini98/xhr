@@ -12,6 +12,9 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   (`make migrate`) and 50 fake employees (`make seed`) (T1.2)
 - Registration: look up an Employee ID, confirm it is you and enter your phone number
   (T1.3, [decision 0005](docs/decisions/0005-registration-rules.md))
+- PIN, login and 15-minute sessions; 3 wrong PINs lock an account for 30 minutes;
+  `make unlock` and `make reset-pin` for admins
+  (T1.4, [decision 0006](docs/decisions/0006-pin-and-sessions.md))
 
 ### Changed
 - `httpx` is now installed with the app, not only for tests (T1.1)

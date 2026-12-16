@@ -1,7 +1,8 @@
-// Registration in three steps: type the Employee ID, confirm the details and enter the phone
-// number, then see that the account is ready. Nothing is saved in the browser.
+// Registration: type the Employee ID, confirm the details and enter the phone number, then
+// choose a PIN. Nothing is saved in the browser.
 import { useState, type FormEvent } from "react";
 import { lookupEmployee, registerEmployee, UserError, type Employee } from "./api";
+import SetPin from "./SetPin";
 
 type Step = "id" | "confirm" | "done";
 
@@ -101,7 +102,12 @@ export default function Register() {
 
       {busy && <p role="status">Please wait...</p>}
       {error && <p role="alert">{error}</p>}
-      {step === "done" && <p role="status">You are registered.</p>}
+      {step === "done" && (
+        <>
+          <p role="status">You are registered.</p>
+          <SetPin account={{ employeeId: employeeId.trim(), phone }} />
+        </>
+      )}
     </section>
   );
 }

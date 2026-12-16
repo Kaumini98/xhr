@@ -23,6 +23,8 @@ IDs come from `docs/reference/web-change-plan.md`.
 
 | ID | Type | Title | Given | When | Then | Automated in |
 | --- | --- | --- | --- | --- | --- | --- |
+| P1-U1 | Unit | PIN is only stored as a hash | A chosen PIN | It is saved and checked | The right PIN passes, a wrong one fails, and the plain PIN is stored nowhere | `tests/unit/test_pin.py`, `tests/integration/test_login.py` |
+| P1-U2 | Unit | Three wrong PINs lock | A fake clock | Three wrong PINs are tried | Locked, also for the right PIN; open again after exactly 30 minutes | `tests/unit/test_pin.py`, `tests/integration/test_login.py` |
 | P1-I1 | Integration | Registration works | A fake employee | They look up their ID and register with the HR phone | The right name, company and section are shown; one account exists | `tests/integration/test_registration.py` |
 | P1-I2 | Integration | Unknown Employee ID | The fake employees | An ID that does not exist is looked up or registered | "Employee ID not found" and no data | `tests/integration/test_registration.py` |
 | P1-I5 | Integration | Employee ID used twice | A registered employee | The same ID registers again | Refused with its own message | `tests/integration/test_registration.py` |
@@ -30,7 +32,8 @@ IDs come from `docs/reference/web-change-plan.md`.
 | P1-I7 | Integration | Two at the same moment | One employee | Several registrations arrive together | Exactly one account exists | `tests/integration/test_registration.py` |
 | P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section. The rate-limit half is added in T1.7 | `tests/access/test_lookup_access.py` |
 
-The other T1.3 checks are in the same files and in `web/src/Register.test.tsx`.
+The other T1.3 checks are in the same files and in `web/src/Register.test.tsx`. The other T1.4
+checks are in the P1-U1 files and in `web/src/Login.test.tsx`.
 
 T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.py`
 (`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use
