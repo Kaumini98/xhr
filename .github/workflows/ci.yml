@@ -57,6 +57,10 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/health
           curl --fail --silent --show-error --output /dev/null http://localhost:5173/
 
+      # P0-E1 logs in as one of the fake employees, because chat needs a login (T1.6).
+      - name: Add the fake employees
+        run: make seed
+
       # `make test` = the next three steps. They are separate so the later tests still run
       # (and appear in the report) when an earlier one fails.
       - name: Run web app tests (Vitest)

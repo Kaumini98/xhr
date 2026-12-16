@@ -24,24 +24,6 @@ export async function getHealth(): Promise<Health> {
 /** Longest message the API accepts. Keep in step with MAX_MESSAGE_LENGTH in app/api/v1.py. */
 export const MAX_MESSAGE_LENGTH = 1000;
 
-// Stop waiting after this time, so the page never shows "sending..." forever.
-const CHAT_TIMEOUT_MS = 10_000;
-
-/** Send one chat message and return the reply. Throws an error if anything goes wrong. */
-export async function sendMessage(message: string): Promise<string> {
-  const response = await fetch(`${API_URL}/api/v1/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
-    signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`Chat failed with status ${response.status}`);
-
-  const body = (await response.json()) as { reply?: unknown } | null;
-  if (typeof body?.reply !== "string") throw new Error("Chat answer has no reply");
-  return body.reply;
-}
-
 /** An error whose message is written for the user, so a page can show it as it is. */
 export class UserError extends Error {
   status?: number;
@@ -53,7 +35,10 @@ export class UserError extends Error {
 }
 
 const TRY_AGAIN = "Something went wrong. Please try again in a moment.";
+// Stop waiting after this time, so a page never waits forever.
 const REQUEST_TIMEOUT_MS = 10_000;
+// The language model can need much longer than the rest of the API.
+const CHAT_TIMEOUT_MS = 60_000;
 
 /** What registration shows about an employee. */
 export type Employee = { name: string; company: string; section: string };
@@ -65,13 +50,14 @@ async function call<Field extends string>(
   path: string,
   fields: Field[],
   data?: object,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<Record<Field, string>> {
   try {
     const response = await fetch(`${API_URL}/api/v1${path}`, {
       method,
       // Send and accept the session cookie. JavaScript itself can never read that cookie.
       credentials: "include",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       ...(data && {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -91,6 +77,12 @@ async function call<Field extends string>(
   } catch (error) {
     throw error instanceof UserError ? error : new UserError(TRY_AGAIN);
   }
+}
+
+/** Send one chat message and return the reply. The API knows who is asking from the cookie. */
+export async function sendMessage(message: string): Promise<string> {
+  const answer = await call("POST", "/chat", ["reply"], { message }, CHAT_TIMEOUT_MS);
+  return answer.reply;
 }
 
 /** Find out who an Employee ID belongs to. */

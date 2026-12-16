@@ -49,6 +49,7 @@ test("test_T0_5_shows_message_then_sending_then_reply", async () => {
   expect(url).toMatch(/\/api\/v1\/chat$/);
   expect(options?.method).toBe("POST");
   expect(options?.body).toBe('{"message":"hello"}');
+  expect(options?.credentials).toBe("include"); // sends the login cookie
 });
 
 test.each([
@@ -76,4 +77,17 @@ test("test_T0_5_empty_or_blank_message_is_not_sent", () => {
   expect(sendButton()).toBeDisabled();
   fireEvent.submit(box().form!); // what Enter does
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test.each([
+  [401, "Please log in with your PIN."],
+  [429, "You are sending messages very quickly. Please wait a minute and try again."],
+])("test_T1_6_api_message_is_shown_and_text_kept_for_%i", async (status, message) => {
+  fakeFetch(async () => jsonResponse(status, { error: { message } }));
+  render(<Chat />);
+
+  typeAndSend("hello");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  expect(box().value).toBe("hello");
 });
