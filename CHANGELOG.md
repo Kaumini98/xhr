@@ -21,8 +21,12 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   lookup, register, PIN and login (T1.7)
 - Audit log: registration, PIN, login, lockout, unlock, reset and logout each add a row that
   cannot be changed or removed (T1.8, [decision 0008](docs/decisions/0008-audit-log.md))
+- System prompt v1: the rules XHR sends to the model on every call. Each LLM log line has
+  `prompt_version` (T1.9)
 
 ### Changed
+- The fake company is now called "ABC Company (Pvt) Ltd", as in the system prompt (T1.9)
+- Coverage now counts code that runs after a database call; it was reported as untested (T1.9)
 - The chat needs a login, and uses the real model when `LLM_API_KEY` is set (T1.6)
 - `httpx` is now installed with the app, not only for tests (T1.1)
 - `make up` creates or updates the database tables before the API starts (T1.3)

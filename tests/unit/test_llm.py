@@ -23,10 +23,12 @@ from app.core.llm import (
     ToolCall,
     build_model,
 )
+from app.core.prompts import SystemPrompt
 from tests.conftest import SECRET_TEXT
 
 KEY = "synthetic-llm-key"
 MESSAGES = [{"role": "user", "content": SECRET_TEXT}]
+PROMPT = SystemPrompt("test_v1", "synthetic rules")
 TOOLS = [{"type": "function", "function": {"name": "get_leave", "parameters": {}}}]
 REPLY_TEXT = "synthetic private reply"
 Handler = Callable[[httpx.Request], Any]
@@ -70,7 +72,7 @@ def run_chat(
 
     client = LLMClient(make_settings(**changes), httpx.MockTransport(handler), fake_sleep)
     try:
-        return asyncio.run(client.chat(MESSAGES, tools)), pauses
+        return asyncio.run(client.chat(MESSAGES, tools, prompt=PROMPT)), pauses
     except LLMError as error:
         return error, pauses
 
@@ -89,7 +91,10 @@ def test_T1_1_chat_sends_request_and_reads_reply() -> None:
     assert pauses == []
     assert str(seen[0].url) == "https://llm.example/chat/completions"
     assert seen[0].headers["Authorization"] == f"Bearer {KEY}"
-    assert json.loads(seen[0].content) == {"model": "test-model", "messages": MESSAGES}
+    assert json.loads(seen[0].content) == {
+        "model": "test-model",
+        "messages": [{"role": "system", "content": PROMPT.text}, *MESSAGES],
+    }
 
 
 def test_T1_1_chat_sends_tools_and_reads_tool_calls() -> None:
@@ -226,18 +231,18 @@ def test_T1_1_fake_llm_replays_script() -> None:
     fake = FakeLLM(["first", LLMReply("second"), LLMError("timeout")])
     model: ChatModel = fake
 
-    assert asyncio.run(model.chat(MESSAGES)).content == "first"
-    assert asyncio.run(model.chat(MESSAGES, TOOLS)).content == "second"
+    assert asyncio.run(model.chat(MESSAGES, prompt=PROMPT)).content == "first"
+    assert asyncio.run(model.chat(MESSAGES, TOOLS, prompt=PROMPT)).content == "second"
     with pytest.raises(LLMError, match="timeout"):
-        asyncio.run(model.chat(MESSAGES))
+        asyncio.run(model.chat(MESSAGES, prompt=PROMPT))
     with pytest.raises(AssertionError, match="no scripted replies"):
-        asyncio.run(model.chat(MESSAGES))
+        asyncio.run(model.chat(MESSAGES, prompt=PROMPT))
     assert fake.calls[:2] == [(MESSAGES, None), (MESSAGES, TOOLS)]
 
 
 def test_T1_1_tests_cannot_call_the_real_api() -> None:
     with pytest.raises(RuntimeError, match="must not call the real LLM API"):
-        asyncio.run(LLMClient(make_settings()).chat(MESSAGES))
+        asyncio.run(LLMClient(make_settings()).chat(MESSAGES, prompt=PROMPT))
 
 
 def test_T1_6_echo_is_only_for_development_without_a_key() -> None:

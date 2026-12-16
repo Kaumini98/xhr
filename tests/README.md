@@ -47,5 +47,9 @@ T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.p
 (`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use
 `FakeLLM`.
 
+T1.9 has no planned test ID either. Its checks are in `tests/unit/test_prompts.py` and
+`tests/integration/test_chat.py` (`uv run pytest -k T1_9`). They prove that the rules are sent to
+the model, not that the model obeys them: P1-V1 (T1.10) measures that.
+
 T1.2 has no planned test ID either. Its checks are in `tests/integration/test_database.py`
 (`uv run pytest -k T1_2`) and use a throwaway PostgreSQL.

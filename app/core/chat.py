@@ -9,6 +9,7 @@ from fastapi import HTTPException
 
 from app.core.llm import ChatModel, LLMError
 from app.core.memory import ConversationMemory
+from app.core.prompts import SYSTEM_PROMPT
 
 logger = logging.getLogger("app.chat")
 
@@ -38,7 +39,8 @@ async def answer(
 
     history = await memory.history(employee_id)
     try:
-        reply = (await model.chat([*history, {"role": "user", "content": message}])).content
+        messages = [*history, {"role": "user", "content": message}]
+        reply = (await model.chat(messages, prompt=SYSTEM_PROMPT)).content
         if not reply.strip():
             raise LLMError("empty_reply")
     except LLMError as error:

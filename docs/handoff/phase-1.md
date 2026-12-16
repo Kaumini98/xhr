@@ -3,6 +3,15 @@
 Status: in progress. This file collects points for the handoff while Phase 1 is being built. The
 other sections (see `docs/templates/phase-handoff.md`) are filled in at the end of the phase.
 
+## Prompt version history
+
+The version is the file name in `app/prompts/`, and `prompt_version` in each LLM log line. Never
+edit a merged prompt: add a new file and change `SYSTEM_PROMPT` in `app/core/prompts.py`.
+
+| Version | Date | Task | What changed |
+| --- | --- | --- | --- |
+| `system_v1` | 2026-12-16 | T1.9 | First version. Not yet measured with the eval set (T1.10) |
+
 ## To decide before any pilot with real data
 
 **Audit log** (T1.8, [decision 0008](../decisions/0008-audit-log.md))

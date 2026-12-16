@@ -1,13 +1,13 @@
 """The one door between XHR and the language model (LLM).
 
     client = LLMClient(get_settings())
-    reply = await client.chat([{"role": "user", "content": "Hello"}])
+    reply = await client.chat([{"role": "user", "content": "Hello"}], prompt=SYSTEM_PROMPT)
 
 `LLMClient` works with any provider that has an OpenAI-compatible API; the provider, model
 and prices come from settings. `FakeLLM` replays scripted replies, for tests.
 
-Logging rule: only counts, model, timing and cost. Never the messages, the reply, tool
-arguments, the provider's error text or the API key.
+Logging rule: only counts, model, prompt version, timing and cost. Never the messages, the
+reply, tool arguments, the provider's error text or the API key.
 """
 
 import asyncio
@@ -22,6 +22,7 @@ from typing import Any, Protocol
 import httpx
 
 from app.core.config import Settings
+from app.core.prompts import SystemPrompt
 
 logger = logging.getLogger("app.llm")
 
@@ -73,7 +74,9 @@ class LLMReply:
 class ChatModel(Protocol):
     """What the rest of the app needs. Both LLMClient and FakeLLM fit this shape."""
 
-    async def chat(self, messages: list[Message], tools: list[Tool] | None = None) -> LLMReply: ...
+    async def chat(
+        self, messages: list[Message], tools: list[Tool] | None = None, *, prompt: SystemPrompt
+    ) -> LLMReply: ...
 
 
 def cost_in_lkr(usage: Usage, settings: Settings) -> Decimal | None:
@@ -124,9 +127,15 @@ class LLMClient:
         self._transport = transport
         self._sleep = sleep
 
-    async def chat(self, messages: list[Message], tools: list[Tool] | None = None) -> LLMReply:
-        """Send the conversation and return the reply. Raises LLMError if there is none."""
-        body: dict[str, Any] = {"model": self._settings.llm_model, "messages": messages}
+    async def chat(
+        self, messages: list[Message], tools: list[Tool] | None = None, *, prompt: SystemPrompt
+    ) -> LLMReply:
+        """Send the rules, then the conversation. Raises LLMError if there is no reply."""
+        rules = {"role": "system", "content": prompt.text}
+        body: dict[str, Any] = {
+            "model": self._settings.llm_model,
+            "messages": [rules, *messages],
+        }
         if tools:
             body["tools"] = tools
         started = time.perf_counter()
@@ -139,14 +148,15 @@ class LLMClient:
                     await self._sleep(2.0 ** (attempt - 2))  # 1 s, 2 s, 4 s, ...
                 result, retry = await self._try_once(http, body)
                 if isinstance(result, LLMReply):
-                    self._log_success(result, attempt, started)
+                    self._log_success(result, prompt, attempt, started)
                     return result
                 reason = result
                 if not retry:
                     break
 
         logger.warning(
-            "llm failed provider=%s model=%s reason=%s attempts=%d ms=%.0f",
+            "llm failed prompt_version=%s provider=%s model=%s reason=%s attempts=%d ms=%.0f",
+            prompt.version,
             self._settings.llm_provider,
             self._settings.llm_model,
             reason,
@@ -184,10 +194,13 @@ class LLMClient:
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
             return "bad_response", False
 
-    def _log_success(self, reply: LLMReply, attempt: int, started: float) -> None:
+    def _log_success(
+        self, reply: LLMReply, prompt: SystemPrompt, attempt: int, started: float
+    ) -> None:
         logger.info(
-            "llm ok provider=%s model=%s input_tokens=%d cached_tokens=%d output_tokens=%d "
-            "attempts=%d ms=%.0f cost_lkr=%s",
+            "llm ok prompt_version=%s provider=%s model=%s input_tokens=%d cached_tokens=%d "
+            "output_tokens=%d attempts=%d ms=%.0f cost_lkr=%s",
+            prompt.version,
             self._settings.llm_provider,
             self._settings.llm_model,
             reply.usage.input_tokens,
@@ -202,7 +215,9 @@ class LLMClient:
 class EchoModel:
     """Repeats the last message. Development only, for when there is no LLM_API_KEY."""
 
-    async def chat(self, messages: list[Message], tools: list[Tool] | None = None) -> LLMReply:
+    async def chat(
+        self, messages: list[Message], tools: list[Tool] | None = None, *, prompt: SystemPrompt
+    ) -> LLMReply:
         """Return the newest message unchanged."""
         return LLMReply(messages[-1]["content"])
 
@@ -221,16 +236,21 @@ class FakeLLM:
 
     fake = FakeLLM(["Hello!", LLMError("timeout")])
 
-    Text becomes a reply; an error is raised. `calls` keeps what was sent, for checking.
+    Text becomes a reply; an error is raised. `calls` and `prompts` keep what was sent, for
+    checking.
     """
 
     def __init__(self, script: Iterable[str | LLMReply | LLMError]) -> None:
         self._script = list(script)
         self.calls: list[tuple[list[Message], list[Tool] | None]] = []
+        self.prompts: list[SystemPrompt] = []
 
-    async def chat(self, messages: list[Message], tools: list[Tool] | None = None) -> LLMReply:
+    async def chat(
+        self, messages: list[Message], tools: list[Tool] | None = None, *, prompt: SystemPrompt
+    ) -> LLMReply:
         """Return the next scripted reply."""
         self.calls.append((copy.deepcopy(messages), copy.deepcopy(tools)))
+        self.prompts.append(prompt)
         if not self._script:
             raise AssertionError("FakeLLM has no scripted replies left")
         step = self._script.pop(0)

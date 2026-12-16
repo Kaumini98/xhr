@@ -17,7 +17,7 @@ from tests.conftest import run_sql
 
 DETAILS = {
     "name": "Test Employee 001",
-    "company": "XHR Demo Company (fake)",
+    "company": "ABC Company (Pvt) Ltd",
     "section": "Cutting",
 }
 UNKNOWN_ID = "Employee ID not found. Please check the number or contact HR."

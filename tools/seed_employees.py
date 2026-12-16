@@ -14,7 +14,8 @@ from app.core.config import Settings, get_settings
 from app.core.db import create_engine
 from app.core.models import Company, Employee, Section
 
-COMPANY = "XHR Demo Company (fake)"
+# The same name as in app/prompts/. The people stay clearly fake: "Test Employee 001".
+COMPANY = "ABC Company (Pvt) Ltd"
 SECTIONS = ["Cutting", "Sewing", "Finishing", "Quality", "Packing"]
 EMPLOYEES_PER_SECTION = 10
 

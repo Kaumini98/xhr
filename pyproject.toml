@@ -47,6 +47,11 @@ files = ["app/core", "app/tools"]
 module = ["asyncpg", "asyncpg.*"]
 ignore_missing_imports = true
 
+# SQLAlchemy's async code runs in greenlets. Without this, coverage misses lines that run after a
+# database call and reports them as untested.
+[tool.coverage.run]
+concurrency = ["thread", "greenlet"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
