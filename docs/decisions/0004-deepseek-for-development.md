@@ -25,6 +25,10 @@ Option A: use DeepSeek for development with synthetic data only, always through 
   (`LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` and the prices).
 - Harder: prompts and evals must be checked again if the model changes.
 - `LLMClient` refuses to use DeepSeek unless `APP_ENV` is `local` or `test`.
+- **Cost in LKR:** the logs use a fixed planning rate of 335 LKR for one USD (`LLM_USD_TO_LKR`).
+  Source: Central Bank of Sri Lanka, USD/LKR spot indicative rate, 17 Dec 2026, rounded. Decided
+  by Kaumini (developer), 17 Dec 2026, to be reviewed by the senior at the gate. The rate does not
+  follow the market, so the costs are estimates and not exact bills.
 - Watch: no code can tell whether typed text is real. Nobody may type real employee data
   into a development system.
 

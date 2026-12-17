@@ -3,9 +3,9 @@
 Date: 2026-12-15 | Status: Accepted | Phase: 0 | Task: T0.2, T0.4, T0.5
 
 Evidence of approval: senior's written reply, 15 Dec. It accepts the licences in this record and
-the switch from `redis:7` to Valkey. That reply does not cover
-shipping `certifi` and `cffi` with the app: decided by Kaumini (developer), 17 Dec 2026, to be
-reviewed by the senior at the gate.
+the switch from `redis:7` to Valkey. That reply does not cover shipping
+`certifi` and `cffi` with the app: decided by Kaumini (developer), 17 Dec 2026, to be reviewed by
+the senior at the gate.
 
 ## Context
 The project rule allows only MIT, Apache-2.0 and BSD. Every package we chose directly follows
@@ -50,7 +50,8 @@ Option B for packages and the test browser, and R2 (Valkey) for the Redis image.
 made on 2026-12-16, pinned to `valkey/valkey:8.1.13`.
 
 Two exceptions, decided by Kaumini (developer), 17 Dec 2026, to be reviewed by the senior at the
-gate: `certifi` (MPL-2.0) and `cffi` (MIT-0) may ship with the app. They cover these two packages only, not every package with these licences.
+gate: `certifi` (MPL-2.0) and `cffi` (MIT-0) may ship with the app. They cover these two packages
+only, not every package with these licences.
 
 ## Consequences
 - The service name, `REDIS_*` settings and Python `redis` client keep their names, because

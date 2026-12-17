@@ -25,6 +25,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   `prompt_version` (T1.9)
 
 ### Changed
+- `.env.example` has a planning rate of 335 LKR for one USD, so the logs can show the cost in LKR
+  (T1.1, [decision 0004](docs/decisions/0004-deepseek-for-development.md))
 - The fake company is now called "ABC Company (Pvt) Ltd", as in the system prompt (T1.9)
 - Coverage now counts code that runs after a database call; it was reported as untested (T1.9)
 - The chat needs a login, and uses the real model when `LLM_API_KEY` is set (T1.6)

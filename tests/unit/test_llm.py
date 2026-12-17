@@ -214,7 +214,7 @@ def test_T1_1_missing_key_is_refused() -> None:
         LLMClient(make_settings(llm_api_key=""))
 
 
-def test_T1_1_env_example_has_names_but_no_key_or_rate(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_T1_1_env_example_has_names_and_rate_but_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("LLM_API_KEY", "LLM_USD_TO_LKR"):
         monkeypatch.delenv(name, raising=False)
     example = Path(__file__).parents[2] / ".env.example"
@@ -222,7 +222,7 @@ def test_T1_1_env_example_has_names_but_no_key_or_rate(monkeypatch: pytest.Monke
     settings = Settings(_env_file=example)
 
     assert settings.llm_api_key.get_secret_value() == ""
-    assert settings.llm_usd_to_lkr is None
+    assert settings.llm_usd_to_lkr == Decimal("335")
     for name in ("LLM_PROVIDER=", "LLM_BASE_URL=", "LLM_MODEL=", "LLM_API_KEY=\n"):
         assert name in example.read_text()
 
