@@ -31,11 +31,11 @@ but not merged to `main`, as in Phase 0. There is one pull request for the whole
 
 | Must be true | State on 17 Dec |
 | --- | --- |
-| A new worker registers and sets a PIN in under 2 minutes on a real phone | **Not tried.** The app is only reachable from the development computer |
+| A new worker registers and sets a PIN in under 2 minutes on a real phone | **Open item for the gate.** Kaumini will try it before the review. Today the app is only reachable from the development computer |
 | Three wrong PINs lock the account and the worker is told what to do | Yes, P1-U2 |
 | Replies match the worker's language | Yes, P1-V1: 19 of 20 |
 | Asked about pay, XHR says it cannot check yet and invents nothing | Yes in P1-V1: no reply in either run gave an amount |
-| Cost per conversation is logged in LKR | **Partly.** Each model call is logged with its cost; calls are not added up per conversation |
+| Cost per conversation is logged in LKR | Yes, per login session: each model call logs the session's total until now (`session_cost_lkr`) |
 
 ## 3. Architecture now
 
@@ -98,9 +98,9 @@ stateDiagram-v2
 | 10 | Log out, then log in with a wrong PIN 3 times | Locked for 30 minutes. `make unlock ID=EMP0002` opens it |
 
 ## 5. Test and eval results
-Coverage: 99.2% of `app/`. 263 tests passed, 0 failed, 0 skipped
-([CI run on `4ab9aec`](https://github.com/Kaumini98/xhr/actions/runs/49978874455), 17 Dec). The run's
-report lists every test. Its title still says "Phase 0" (issue 8 in section 7).
+Coverage: 99.2% of `app/`. 266 tests passed, 0 failed, 0 skipped
+([CI run on `458f5bd`](https://github.com/Kaumini98/xhr/actions/runs/49980920617), 17 Dec).
+Full report: [reports/phase-1-test-report.md](../../reports/phase-1-test-report.md)
 
 | Test ID | Type | Result | Note |
 | --- | --- | --- | --- |
@@ -144,18 +144,17 @@ passed. Scores per language are in appendix C.
 | 1 | No Phase 0 PR is merged, and this PR is built on top of them | High | Merge #1, #2, #3, #5, #6, #7, #8, #9 in order, then this one | Senior |
 | 2 | Someone who knows a worker's ID and phone can register first | High before a pilot | SMS code, or a start code from HR (0006) | Senior to decide |
 | 3 | Sinhala, Tamil and most Singlish texts are not checked by a native reader | Medium | Find a reader for each language (appendices B and C) | Kaumini |
-| 4 | Registration is not tried on a real phone | Medium | Try it before the user test | Kaumini |
+| 4 | **Open for the gate:** registration is not tried on a real phone (must take under 2 minutes) | Medium | Try it before the gate review. The phone must first be able to reach the app | Kaumini |
 | 5 | The detector can take Singlish with many English words for English | Medium | Improve it with real messages from workers | Kaumini |
 | 6 | The eval rules know only some Singlish spellings ("puluwan ne" is missing) | Low | Add spellings with a test; read every failed reply | Kaumini |
-| 7 | Cost is logged per model call, not per conversation | Low | Add it up when the senior needs the figure | Kaumini |
-| 8 | CI still names its report "Phase 0", and there is no `reports/phase-1-test-report.md` | Low | Change the phase number in `ci.yml` and save the report | Kaumini |
-| 9 | 60 lookups a minute lets one person read about 3,600 names an hour | Medium before a pilot | Measure real use, then choose the limit again (0007) | Senior to review |
+| 7 | The cost total is per login session. A conversation that continues after a new login is counted in two parts, and `reset` does not start a new total | Low | Count per conversation if the senior needs it | Kaumini |
+| 8 | 60 lookups a minute lets one person read about 3,600 names an hour | Medium before a pilot | Measure real use, then choose the limit again (0007) | Senior to review |
 
 More points to settle before a pilot are in appendix D.
 
 ## 8. Estimates against actuals
-Estimates are from the original plan. Actuals are as reported by the author in the
-[session note of 16 Dec](sessions/2026-12-16-s2.md).
+Estimates are from the original plan. Actuals are as reported by the author; see the session notes of
+[16 Dec](sessions/2026-12-16-s2.md) and [17 Dec](sessions/2026-12-17-s1.md).
 
 | Task | Estimate (days) | Actual (days) | Note |
 | --- | --- | --- | --- |
@@ -163,19 +162,18 @@ Estimates are from the original plan. Actuals are as reported by the author in t
 | T1.2 | 0.5 | 0.05 | |
 | T1.3 | 1 | 0.1 | |
 | T1.4 | 1 | 0.2 | |
+| T1.5 | 0.75 | 0.1 | |
 | T1.6 and T1.7 | 0.75 | 0.05 | Done together |
 | T1.8 | 0.75 | 0.05 | |
 | T1.9 | 0.5 | 0.25 | |
-| **Total so far** | **5.5** | **0.825** | |
-| T1.5 | 0.75 | Not reported yet | Built on 17 Dec |
-| T1.10 | 0.75 | Not reported yet | Built on 17 Dec |
+| T1.10 | 0.75 | 0.1 | |
+| **Total** | **7.0** | **1.025** | |
 
-Total: estimated 7.0. The actual total follows when T1.5 and T1.10 are reported.
+Why different: the work was done with Claude Code, and Phase 0 had already built the foundations (error
+format, CI, Docker, test tools), so each Phase 1 task only added its own part.
 
-Why different: every commit in this phase was written together with Claude Code, and the original
-estimates were made for work without it. The short times do not include the senior's review or the
-native-reader checks, which are still to come. Next time, estimate review and checking separately from
-building.
+The actual times do not include the senior's review, the native-reader checks or the test on a real
+phone. Next time, estimate review and checking separately from building.
 
 ## 9. Security and privacy check
 - [x] No secrets in the repository (git history searched on 17 Dec for the API key in use, common key
