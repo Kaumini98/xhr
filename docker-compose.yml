@@ -1,8 +1,12 @@
 # Local stack: web app + API + PostgreSQL 16 + Valkey 8.1. Start with `make up`, stop with `make down`.
-# Values come from .env (copy of .env.example). No database tables are created here.
+# Values come from .env (copy of .env.example). The api service creates or updates the tables.
 services:
   api:
     build: .
+    # Update the database tables first, then start the API (same command as in the Dockerfile).
+    command: >
+      sh -c "alembic upgrade head &&
+      exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
     env_file: .env
     environment:
       # Inside Compose the services are reached by their service names, not localhost.
@@ -50,7 +54,7 @@ services:
 
   # Valkey is the open-source (BSD) version of Redis (decision 0003). It speaks the same
   # protocol, so the service name, REDIS_URL and the Python "redis" client stay the same.
-  # Keep the version in step with VALKEY_IMAGE in tests/integration/test_health_dependencies.py.
+  # Keep the version in step with VALKEY_IMAGE in tests/conftest.py.
   redis:
     image: valkey/valkey:8.1.13
     ports:

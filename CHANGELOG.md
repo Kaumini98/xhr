@@ -2,6 +2,47 @@
 
 Important changes to XHR, newest first. Task IDs are in brackets.
 
+## Unreleased - Phase 1: Identity and secure conversation
+
+### Added
+- `LLMClient`: one way to call the language model, with a timeout, retries and a log line for
+  tokens and cost in LKR; `FakeLLM` for tests (T1.1,
+  [decision 0004](docs/decisions/0004-deepseek-for-development.md))
+- Database tables for companies, sections, employees and users, with Alembic migrations
+  (`make migrate`) and 50 fake employees (`make seed`) (T1.2)
+- Registration: look up an Employee ID, confirm it is you and enter your phone number
+  (T1.3, [decision 0005](docs/decisions/0005-registration-rules.md))
+- PIN, login and 15-minute sessions; 3 wrong PINs lock an account for 30 minutes;
+  `make unlock` and `make reset-pin` for admins
+  (T1.4, [decision 0006](docs/decisions/0006-pin-and-sessions.md))
+- Conversation memory: the last 10 turns, deleted after 30 minutes; `reset` and `help` commands
+  (T1.6, [decision 0007](docs/decisions/0007-memory-and-rate-limits.md))
+- Rate limits: 20 chat messages a minute per worker; 60 requests a minute per IP address for
+  lookup, register, PIN and login (T1.7)
+- Audit log: registration, PIN, login, lockout, unlock, reset and logout each add a row that
+  cannot be changed or removed (T1.8, [decision 0008](docs/decisions/0008-audit-log.md))
+- System prompt v1: the rules XHR sends to the model on every call. Each LLM log line has
+  `prompt_version` (T1.9)
+- Four languages: XHR replies in Sinhala, Tamil, English or Singlish, to match each message. The
+  `language` command sets a fixed one. System prompt v2
+  (T1.5, [decision 0009](docs/decisions/0009-languages.md))
+- `make eval PHASE=1`: asks the real model 20 test messages and marks the replies. It costs money
+  and never runs in `make test` or CI (T1.10)
+- The log shows what each login session has cost until now, in LKR (`session_cost_lkr`), without
+  saying whose session it is (T1.1)
+
+### Changed
+- CI names the test report after the newest phase in the test IDs, instead of always "Phase 0"
+- `.env.example` has a planning rate of 335 LKR for one USD, so the logs can show the cost in LKR
+  (T1.1, [decision 0004](docs/decisions/0004-deepseek-for-development.md))
+- The fake company is now called "ABC Company (Pvt) Ltd", as in the system prompt (T1.9)
+- Coverage now counts code that runs after a database call; it was reported as untested (T1.9)
+- The chat needs a login, and uses the real model when `LLM_API_KEY` is set (T1.6)
+- `httpx` is now installed with the app, not only for tests (T1.1)
+- `make up` creates or updates the database tables before the API starts (T1.3)
+- The access log shows the path pattern, never what a user typed in the path (T1.3)
+- Dates are masked in the logs, because they can be a date of birth (T1.8)
+
 ## Unreleased - Phase 0: Foundations
 
 ### Added

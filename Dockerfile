@@ -18,6 +18,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 # Run as a normal user, not root.
 RUN useradd --create-home --uid 1000 xhr

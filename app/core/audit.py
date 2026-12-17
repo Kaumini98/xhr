@@ -1,0 +1,36 @@
+"""The audit log (T1.8, decision 0008): who did what with an account, and when.
+
+Rows can be added but never changed or removed: a trigger in the database refuses it.
+Privacy rule: never pass a phone number, PIN, name or message text to `record`.
+"""
+
+from typing import Literal
+
+from sqlalchemy import insert, select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.core.models import AuditEntry, Employee
+
+Action = Literal["register", "set_pin", "login", "lockout", "logout", "unlock", "reset_pin"]
+Actor = Literal["worker", "admin"]
+
+
+async def record(
+    conn: AsyncConnection,
+    action: Action,
+    outcome: str,
+    employee_id: str,
+    actor: Actor = "worker",
+) -> None:
+    """Add one row. `outcome` is "ok" or the result code of the refusal.
+
+    It is saved together with the other changes of `conn`: all of them, or none.
+    """
+    # People can type a phone number or a name as their ID, so only the ID of a real employee
+    # is saved. For anything else this finds nothing, and the column stays empty.
+    real_id = select(Employee.employee_id).where(Employee.employee_id == employee_id)
+    await conn.execute(
+        insert(AuditEntry).values(
+            actor=actor, employee_id=real_id.scalar_subquery(), action=action, outcome=outcome
+        )
+    )

@@ -2,10 +2,12 @@ from pathlib import Path
 
 from tools.ci_report import (
     build_report,
+    latest_phase,
     parse_test_id,
     read_all_junit,
     read_coverage,
     read_junit,
+    scan_result,
     skipped_tests,
 )
 
@@ -76,3 +78,24 @@ def test_T0_4_report_merges_pytest_and_vitest_junit(tmp_path: Path) -> None:
     assert len(results) == 5
     assert [r.test_id for r in results if r.name.startswith("test_T0_4")] == ["T0.4"]
     assert "| T0.4 | Task check | Pass | 0.01s |" in build_report("0", results, "n/a")
+
+
+def test_T0_6_phase_comes_from_the_test_ids(tmp_path: Path) -> None:
+    junit = tmp_path / "junit.xml"
+    junit.write_text(JUNIT, encoding="utf-8")
+    assert latest_phase(read_junit(junit)) == "0"
+
+    junit.write_text(JUNIT.replace("test_T0_1", "test_T1_5"), encoding="utf-8")
+    assert latest_phase(read_junit(junit)) == "1"
+
+
+def test_T0_6_report_shows_the_privacy_scan(tmp_path: Path) -> None:
+    junit = tmp_path / "junit.xml"
+    junit.write_text(JUNIT, encoding="utf-8")
+    assert scan_result(read_junit(junit)) == "not run"
+
+    junit.write_text(JUNIT.replace("P0_A1", "P1_P1"), encoding="utf-8")
+    assert scan_result(read_junit(junit)) == "clean"
+
+    junit.write_text(JUNIT.replace("P0_U1", "P1_P1"), encoding="utf-8")
+    assert scan_result(read_junit(junit)) == "FAILED"

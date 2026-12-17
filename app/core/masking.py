@@ -3,7 +3,8 @@
 `install_log_masking()` masks every log line from every library (ours, FastAPI,
 uvicorn). It hides runs of 9 or more digits: phone numbers (10 digits), NIC
 numbers (9 or 12 digits) and bank accounts. Shorter numbers such as status codes
-(404), milliseconds and ports stay readable.
+(404), milliseconds and ports stay readable. Dates are hidden too: they can be a date of
+birth. PINs cannot be recognised (4 digits can be anything), so never log one.
 """
 
 import logging
@@ -11,6 +12,8 @@ import re
 from typing import Any
 
 LONG_DIGITS = re.compile(r"\d{9,}")
+# 1990-05-17 or 17/05/1990, also with dots.
+DATE = re.compile(r"(?<!\d)(?:\d{4}([-/.])\d{1,2}\1\d{1,2}|\d{1,2}([-/.])\d{1,2}\2\d{4})(?!\d)")
 
 
 def mask_phone(phone: str) -> str:
@@ -22,8 +25,8 @@ def mask_phone(phone: str) -> str:
 
 
 def mask_text(text: str) -> str:
-    """Replace every run of 9+ digits with its masked form (last 4 digits kept)."""
-    return LONG_DIGITS.sub(lambda m: mask_phone(m.group()), text)
+    """Mask every run of 9+ digits (the last 4 are kept) and every date (nothing is kept)."""
+    return DATE.sub("[date]", LONG_DIGITS.sub(lambda m: mask_phone(m.group()), text))
 
 
 def install_log_masking() -> None:

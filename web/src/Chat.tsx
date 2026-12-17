@@ -1,7 +1,8 @@
 // The chat: a list of messages, a text box and a Send button.
-// Messages live only in this page's memory: refreshing the page clears them.
+// The list lives only in this page: refreshing clears it. What XHR itself remembers is kept by
+// the API; typing "reset" clears that.
 import { useState, type FormEvent } from "react";
-import { MAX_MESSAGE_LENGTH, sendMessage } from "./api";
+import { MAX_MESSAGE_LENGTH, sendMessage, UserError } from "./api";
 
 type Message = { from: "You" | "XHR"; text: string };
 
@@ -9,7 +10,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
 
   // Runs for both the Send button and the Enter key, because they are in a <form>.
   async function handleSubmit(event: FormEvent) {
@@ -20,16 +21,16 @@ export default function Chat() {
     const withMine: Message[] = [...before, { from: "You", text }];
     setMessages(withMine);
     setText("");
-    setFailed(false);
+    setError("");
     setSending(true);
     try {
       const reply = await sendMessage(text);
       setMessages([...withMine, { from: "XHR", text: reply }]);
-    } catch {
+    } catch (problem) {
       // Put the text back in the box, so the user can try again without retyping.
       setMessages(before);
       setText(text);
-      setFailed(true);
+      setError(problem instanceof UserError ? problem.message : "Please try again.");
     } finally {
       setSending(false);
     }
@@ -45,7 +46,7 @@ export default function Chat() {
         ))}
       </ul>
       {sending && <p role="status">sending...</p>}
-      {failed && <p role="alert">Sorry, your message was not sent. Please try again.</p>}
+      {error && <p role="alert">{error}</p>}
       <form onSubmit={handleSubmit}>
         <input
           aria-label="Message"

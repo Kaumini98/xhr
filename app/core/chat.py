@@ -1,0 +1,98 @@
+"""Answers one chat message: a command ("reset", "help", "language") or a reply from the model.
+
+T1.6: commands and memory. T1.5: replies in the worker's language.
+Logging rule: only the kind of message and counts. Never the message, the reply or the language.
+"""
+
+import logging
+
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from app.core import replies
+from app.core.language import (
+    LANGUAGES,
+    Language,
+    choose_language,
+    chosen_language,
+    reply_language,
+)
+from app.core.llm import ChatModel, LLMError, LLMReply
+from app.core.memory import ConversationMemory
+from app.core.prompts import SYSTEM_PROMPT
+from app.core.sessions import Session, SessionStore
+
+logger = logging.getLogger("app.chat")
+
+# What can follow "language": the English name, or the language's own name.
+CHOICES: dict[str, Language | None] = {
+    "auto": None,
+    **{language: language for language in LANGUAGES},
+    **{replies.NAMES[language].lower(): language for language in LANGUAGES},
+}
+
+
+async def _language_command(
+    engine: AsyncEngine, employee_id: str, typed: str, chosen: Language | None, now: Language
+) -> str:
+    """Save the typed choice, or show the menu. `now` is the language used until now."""
+    if typed not in CHOICES:
+        current = replies.NAMES[chosen] if chosen else "auto"
+        return replies.LANGUAGE_MENU[now].format(current=current, options=replies.OPTIONS)
+    choice = CHOICES[typed]
+    await choose_language(engine, employee_id, choice)
+    return replies.LANGUAGE_SET[choice] if choice else replies.LANGUAGE_AUTO[now]
+
+
+async def _log_cost(sessions: SessionStore, session: Session, reply: LLMReply) -> None:
+    """Log what this session has cost until now, so its last line has the total."""
+    total = "unknown"
+    if reply.cost_lkr is not None:
+        total = f"{await sessions.add_cost(session, reply.cost_lkr):.4f}"
+    logger.info("chat cost session=%s session_cost_lkr=%s", session.ref, total)
+
+
+async def answer(
+    engine: AsyncEngine,
+    model: ChatModel,
+    memory: ConversationMemory,
+    sessions: SessionStore,
+    session: Session,
+    message: str,
+) -> str:
+    """Reply to the worker who is logged in with `session`."""
+    employee_id = session.employee_id
+    history = await memory.history(employee_id)
+    chosen = await chosen_language(engine, employee_id)
+    # A command is the whole message, so "how do I reset my PIN?" still goes to the model.
+    words = message.lower().split()
+    is_language_command = words[:1] == ["language"] and len(words) <= 2
+    # The words of a command are English, so they do not show which language the worker uses.
+    is_command = is_language_command or words in (["reset"], ["help"])
+    language = reply_language(chosen, "" if is_command else message, history)
+
+    if is_language_command:
+        logger.info("chat kind=language")
+        return await _language_command(engine, employee_id, words[-1], chosen, language)
+    if words == ["reset"]:
+        await memory.clear(employee_id)
+        logger.info("chat kind=reset")
+        return replies.RESET[language]
+    if words == ["help"]:
+        logger.info("chat kind=help")
+        return replies.HELP[language]
+
+    prompt = SYSTEM_PROMPT.in_language(replies.NAMES[language])
+    try:
+        messages = [*history, {"role": "user", "content": message}]
+        result = await model.chat(messages, prompt=prompt)
+        await _log_cost(sessions, session, result)  # an empty reply costs money too
+        reply = result.content
+        if not reply.strip():
+            raise LLMError("empty_reply")
+    except LLMError as error:
+        logger.warning("chat kind=failed reason=%s", error.reason)
+        raise HTTPException(503, replies.NO_ANSWER[language]) from None
+    await memory.add(employee_id, message, reply)
+    logger.info("chat kind=message remembered_turns=%d", len(history) // 2)
+    return reply
