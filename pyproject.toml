@@ -35,7 +35,8 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP"]
+# DTZ refuses dates and times without a time zone, e.g. date.today() or datetime.now().
+select = ["E", "F", "W", "I", "B", "UP", "DTZ"]
 
 [tool.mypy]
 python_version = "3.12"

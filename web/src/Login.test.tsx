@@ -75,6 +75,19 @@ test.each([
   expect(screen.getByLabelText("Employee ID")).toHaveValue(" EMP0001 ");
 });
 
+test("test_T2_4_login_page_shows_the_time_in_sri_lanka", async () => {
+  vi.stubEnv("TZ", "America/New_York"); // this computer is far away
+  try {
+    // 20:30 in UTC is 02:00 the next morning in Sri Lanka.
+    fakeApi(answer(200, { name: "Test Employee 001", expires_at: "2026-11-30T20:30:00Z" }));
+    render(<Login />);
+
+    expect(await screen.findByText(/until 0?2:00/)).toBeInTheDocument();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test("test_T1_4_page_notices_when_the_session_has_ended", async () => {
   vi.useFakeTimers();
   fakeApi(answer(200, ME()), NOT_LOGGED_IN);

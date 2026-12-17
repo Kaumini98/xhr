@@ -3,8 +3,12 @@
 Uses only the interface: no SQL and no adapter names here. The data is in conftest.py.
 """
 
-from datetime import date, datetime, time, timedelta, timezone
+import time as system_time
+from collections.abc import Iterator
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+
+import pytest
 
 from app.adapters.hr.interface import (
     AttendanceDay,
@@ -15,12 +19,12 @@ from app.adapters.hr.interface import (
     PayslipLine,
     RosterDay,
 )
+from app.core.clock import SRI_LANKA, today
 from tests.contract.conftest import Ask
 
 AS_OF = date(2026, 12, 17)
 TOMORROW = AS_OF + timedelta(days=1)
 OCTOBER, NOVEMBER, DECEMBER = date(2026, 10, 1), date(2026, 11, 1), date(2026, 12, 1)
-SRI_LANKA = timezone(timedelta(hours=5, minutes=30))
 
 NOVEMBER_PAYSLIP = Payslip(
     month=NOVEMBER,
@@ -102,6 +106,42 @@ def test_T2_4_shift_roster_shows_the_plan(ask: Ask) -> None:
     ]
 
 
+@pytest.fixture(params=["UTC", "Asia/Colombo", "America/New_York"])
+def computer_time_zone(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Pretend this computer is in another time zone: the answers must not change."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TZ", request.param)
+        system_time.tzset()
+        yield
+    system_time.tzset()
+
+
+def test_T2_4_night_shift_over_midnight_at_month_end(computer_time_zone: None, ask: Ask) -> None:
+    # 02:00 on 1 December in Sri Lanka, in the middle of the shift. In UTC it is still November.
+    now = datetime(2026, 11, 30, 20, 30, tzinfo=UTC)
+    day = today(lambda: now)
+    yesterday, tomorrow = day - timedelta(days=1), day + timedelta(days=1)
+    assert (yesterday, day, tomorrow) == (date(2026, 11, 30), DECEMBER, date(2026, 12, 2))
+
+    # The whole shift belongs to the day it started: 30 November.
+    check_in = datetime(2026, 11, 30, 21, 55, tzinfo=SRI_LANKA)
+    check_out = datetime(2026, 12, 1, 7, 5, tzinfo=SRI_LANKA)
+    assert ask(lambda hr: hr.get_attendance("EMP0003", yesterday, tomorrow)) == [
+        AttendanceDay(yesterday, "present", None, check_in, check_out)
+    ]
+    assert ask(lambda hr: hr.get_shift_roster("EMP0003", yesterday, tomorrow)) == [
+        RosterDay(yesterday, "Night", time(22), time(6)),
+        RosterDay(tomorrow, "Morning", time(6), time(14)),
+    ]
+
+    # So its OT is in November, although the extra hour was worked on 1 December.
+    def ot(month: date) -> OTSummary:
+        return ask(lambda hr: hr.get_ot_summary("EMP0003", month))
+
+    assert ot(yesterday) == OTSummary(NOVEMBER, Decimal(1), Decimal(300))
+    assert ot(day) == OTSummary(DECEMBER, Decimal(0), Decimal(0))
+
+
 def test_T2_4_epf_etf_balance_is_opening_plus_published_months(ask: Ask) -> None:
     # EPF 100,000 + 2 x (2,401.60 + 3,602.40). ETF 15,000 + 2 x 900.60. December is not published.
     assert ask(lambda hr: hr.get_epf_etf_balance("EMP0001")) == EpfEtfBalance(
@@ -121,9 +161,10 @@ def test_T2_4_another_employee_gets_only_their_own_data(ask: Ask) -> None:
     leave = ask(lambda hr: hr.get_leave_balances("EMP0002", 2026))
     assert leave == [LeaveBalance("annual", 14, 3)]
     ot = ask(lambda hr: hr.get_ot_summary("EMP0002", NOVEMBER))
-    assert (ot.hours, ot.amount) == (4, 1200)
+    assert (ot.hours, ot.amount) == (4, 1200)  # without the OT of 1 December
     attendance = ask(lambda hr: hr.get_attendance("EMP0002", year_start, year_end))
-    assert [day.work_date for day in attendance] == [date(2026, 11, 2), date(2026, 12, 15)]
+    worked = [date(2026, 11, 2), date(2026, 12, 1), date(2026, 12, 15)]
+    assert [day.work_date for day in attendance] == worked
     roster = ask(lambda hr: hr.get_shift_roster("EMP0002", year_start, year_end))
     assert roster == [RosterDay(TOMORROW, "Morning", time(6), time(14))]
     balance = ask(lambda hr: hr.get_epf_etf_balance("EMP0002"))

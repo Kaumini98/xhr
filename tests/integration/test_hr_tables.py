@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import pytest
 from alembic import command
+from sqlalchemy import DateTime
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import Settings
@@ -139,6 +140,19 @@ def test_T2_2_no_float_columns() -> None:
     types = {str(c.type) for t in Base.metadata.tables.values() for c in t.columns}
 
     assert not {name for name in types if re.search("FLOAT|REAL|DOUBLE", name)}
+
+
+def test_T2_4_timestamps_keep_their_time_zone_and_connections_use_utc(db: Settings) -> None:
+    columns = [c for t in Base.metadata.tables.values() for c in t.columns]
+    moments = [c for c in columns if isinstance(c.type, DateTime)]
+    assert moments and all(c.type.timezone for c in moments)
+
+    # Even if the database itself is set to another time zone.
+    run_sql(db, "ALTER DATABASE xhr SET timezone = 'America/New_York'")
+    try:
+        assert run_sql(db, "SHOW timezone") == [("UTC",)]
+    finally:
+        run_sql(db, "ALTER DATABASE xhr RESET timezone")
 
 
 def test_T2_2_old_data_survives(db: Settings) -> None:

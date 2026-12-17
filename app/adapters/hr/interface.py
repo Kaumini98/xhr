@@ -8,6 +8,7 @@ Rules for every adapter:
 - No data, or an unknown employee, gives None, an empty list or 0 hours. Never an estimate.
 - A payroll month that is not published yet stays hidden, also in the EPF/ETF balance.
 - Money and hours are Decimal, never float. Check-in and check-out have a time zone.
+- `work_date` is the day in Sri Lanka on which the shift starts, also if it ends the next morning.
 - Adapters never ask "what is today?": the caller gives the dates.
 """
 

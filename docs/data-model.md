@@ -205,6 +205,27 @@ Tools never read these tables themselves. They ask `HRSystem` in
    with `employee_id`, so "my own rows" are fast to find. Two more are on `shift_roster.shift_id` and
    `payslips.payroll_run_id`.
 
+## Dates and times
+
+One rule for the whole app, decided by Kaumini (developer), 17 Dec 2026:
+
+| What | Rule | Examples |
+| --- | --- | --- |
+| A **moment** (date and time) | Stored and calculated in UTC, always with a time zone (`timestamptz`) | `check_in`, `published_at`, `locked_until`, `audit_log.at` |
+| A **day or month** | The calendar in Sri Lanka (`Asia/Colombo`, UTC + 5:30), stored as a plain `date` | `work_date`, `payroll_runs.month`, "today", "tomorrow", "this month" |
+| A **shift time** | The clock on the wall in Sri Lanka, stored as a plain `time` | `shifts.starts_at` |
+
+- **Why it matters:** from 00:00 to 05:30 in Sri Lanka, UTC is still on the day before. On the first of the
+  month, it is even in the month before.
+- **"Today"** comes only from `today(clock)` in [app/core/clock.py](../app/core/clock.py). "Tomorrow" is
+  that day plus 1, and "this month" is the month of that day.
+- **A night shift belongs to the day it starts.** A shift from 22:00 on 30 November to 06:00 on 1 December
+  has `work_date` 30 November, and all its OT counts in November.
+- **Shown to people:** a moment is changed to Sri Lankan time first.
+- **In SQL:** compare a `date` with a `date`. `date_trunc` gives a moment, so add `::date` to its result.
+- **What protects the rule:** every database connection is set to UTC, ruff (`DTZ`) refuses times without a
+  time zone, and the `T2_4` tests check a night shift at the end of a month.
+
 ## Rules the database cannot check
 
 These need several rows, so the data generator (T2.3) must follow them and test P2-I1 must prove it:

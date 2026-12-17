@@ -16,6 +16,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   [decision 0010](docs/decisions/0010-pay-rules-and-fake-data.md))
 - `HRSystem`: the one interface for reading HR data, with a PostgreSQL adapter. Contract tests check
   every adapter in the same way. Months that are not published yet stay hidden (T2.4)
+- One rule for dates and times: days are days in Sri Lanka, moments are stored in UTC. The login page
+  shows Sri Lankan time on every computer (T2.4, [docs/data-model.md](docs/data-model.md))
 
 ## Unreleased - Phase 1: Identity and secure conversation
 

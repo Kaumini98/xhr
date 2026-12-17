@@ -17,7 +17,7 @@ import asyncio
 import time as timer
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from random import Random
 from typing import Any
@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.clock import SRI_LANKA, today, utc_now
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine
 from app.core.models import Base
@@ -37,7 +38,6 @@ PEOPLE_PER_SECTION = 200
 PAYSLIP_MONTHS = 6
 ROSTER_AHEAD = timedelta(days=14)
 
-SRI_LANKA = timezone(timedelta(hours=5, minutes=30))
 SHIFTS = [
     (1, "Morning", time(6), time(14)),
     (2, "Evening", time(14), time(22)),
@@ -283,7 +283,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--as-of",
         type=date.fromisoformat,
-        default=datetime.now(SRI_LANKA).date(),
+        default=today(utc_now),
         metavar="YYYY-MM-DD",
         help="act as if this day is today (default: the real today)",
     )

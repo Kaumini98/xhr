@@ -75,4 +75,5 @@ T2.1 and T2.2 have no planned test ID. Their checks are in `tests/integration/te
 T2.4 has no planned test ID either. Its checks are the contract tests in
 `tests/contract/test_hr_system.py` (`uv run pytest -k T2_4`). They use only the `HRSystem` interface. To
 test a new adapter, add it to `ADAPTERS` in `tests/contract/conftest.py`; P7-I1 will run the same tests
-on the MCP adapter.
+on the MCP adapter. The rule for dates and times is also checked in `tests/unit/test_clock.py`,
+`tests/integration/test_hr_tables.py` and `web/src/Login.test.tsx`.

@@ -9,8 +9,9 @@ from datetime import date, timedelta
 
 import pytest
 
+from app.core.clock import SRI_LANKA
 from app.core.config import Settings
-from data.generate import SRI_LANKA, generate, make_rows
+from data.generate import generate, make_rows
 from tests.conftest import run_sql
 from tools.seed_employees import seed
 

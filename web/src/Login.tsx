@@ -8,8 +8,13 @@ import SetPin from "./SetPin";
 const messageOf = (problem: unknown) =>
   problem instanceof UserError ? problem.message : "Please try again.";
 
+// Always the time in Sri Lanka, whatever time zone this computer has.
 const timeOf = (date: string) =>
-  new Date(date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  new Date(date).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Colombo",
+  });
 
 export default function Login() {
   // undefined: still asking the API. null: nobody is logged in.
