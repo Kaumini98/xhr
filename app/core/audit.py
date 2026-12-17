@@ -29,8 +29,8 @@ async def record(
     # People can type a phone number or a name as their ID, so only the ID of a real employee
     # is saved. For anything else this finds nothing, and the column stays empty.
     real_id = select(Employee.employee_id).where(Employee.employee_id == employee_id)
-    await conn.execute(
-        insert(AuditEntry).values(
-            actor=actor, employee_id=real_id.scalar_subquery(), action=action, outcome=outcome
-        )
+    row = insert(AuditEntry).values(
+        actor=actor, employee_id=real_id.scalar_subquery(), action=action, outcome=outcome
     )
+    # inline(): do not read the new row's number back. The app may add rows but not read them.
+    await conn.execute(row.inline())

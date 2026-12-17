@@ -6,7 +6,7 @@ To test a new adapter (MCP in Phase 7), add it to ADAPTERS. test_hr_system.py st
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from typing import Any
+from typing import Any, Protocol
 
 import pytest
 
@@ -18,20 +18,25 @@ from tests.conftest import run_sql
 from tools.seed_employees import seed
 
 Question = Callable[[HRSystem], Awaitable[Any]]
-Ask = Callable[[Question], Any]
+
+
+class Ask(Protocol):
+    """Ask one question while `employee_id` is logged in."""
+
+    def __call__(self, question: Question, employee_id: str = "EMP0001") -> Any: ...
 
 
 @asynccontextmanager
-async def postgres(settings: Settings) -> AsyncIterator[HRSystem]:
+async def postgres(settings: Settings, employee_id: str) -> AsyncIterator[HRSystem]:
     engine = create_engine(settings)
     try:
-        yield PostgresHRSystem(engine)
+        yield PostgresHRSystem(engine, employee_id)
     finally:
         await engine.dispose()
 
 
-# Adapter name -> how to open it.
-ADAPTERS: dict[str, Callable[[Settings], AbstractAsyncContextManager[HRSystem]]] = {
+# Adapter name -> how to open it for the logged-in employee.
+ADAPTERS: dict[str, Callable[[Settings, str], AbstractAsyncContextManager[HRSystem]]] = {
     "postgres": postgres
 }
 
@@ -89,15 +94,23 @@ ROWS = [
 ]
 
 
+def add_hr_data(settings: Settings) -> None:
+    """The 50 fake employees and ROWS."""
+    asyncio.run(seed(settings))
+    for row in ROWS:
+        run_sql(settings, f"INSERT INTO {row}")
+
+
 @pytest.fixture(params=ADAPTERS)
 def ask(request: pytest.FixtureRequest, db: Settings) -> Ask:
     """Ask the adapter one question: ask(lambda hr: hr.get_payslip("EMP0001", AS_OF))."""
-    asyncio.run(seed(db))
-    for row in ROWS:
-        run_sql(db, f"INSERT INTO {row}")
+    add_hr_data(db)
 
-    async def run(question: Question) -> Any:
-        async with ADAPTERS[request.param](db) as hr:
+    async def run(question: Question, employee_id: str) -> Any:
+        async with ADAPTERS[request.param](db, employee_id) as hr:
             return await question(hr)
 
-    return lambda question: asyncio.run(run(question))
+    def ask_one(question: Question, employee_id: str = "EMP0001") -> Any:
+        return asyncio.run(run(question, employee_id))
+
+    return ask_one

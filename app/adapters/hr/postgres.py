@@ -2,6 +2,8 @@
 
 The tables are in docs/data-model.md, the pay rules in decision 0010. This file only reads.
 Every query must filter on employee_id. Never log names or amounts.
+
+Second lock (decision 0011): PostgreSQL itself shows only the rows of the logged-in employee.
 """
 
 from collections.abc import Sequence
@@ -37,14 +39,22 @@ from app.core.models import PayslipLine as LineRow
 
 
 class PostgresHRSystem:
-    """Fits the `HRSystem` shape. The caller owns the engine and closes it."""
+    """Fits the `HRSystem` shape. The caller owns the engine and closes it.
 
-    def __init__(self, engine: AsyncEngine) -> None:
+    `session_employee_id` is the employee of the login session. Questions about anyone else
+    find nothing, whatever the methods below are asked.
+    """
+
+    def __init__(self, engine: AsyncEngine, session_employee_id: str) -> None:
         self._engine = engine
+        self._session_employee_id = session_employee_id
 
     async def _rows(self, query: Executable) -> Sequence[Row[*tuple[Any, ...]]]:
         """The only place that talks to the database."""
-        async with self._engine.connect() as conn:
+        async with self._engine.begin() as conn:
+            # "true": only for this transaction, so the next user of the connection starts empty.
+            who = func.set_config("app.employee_id", self._session_employee_id, True)
+            await conn.execute(select(who))
             return (await conn.execute(query)).all()
 
     async def get_payslip(self, employee_id: str, month: date) -> Payslip | None:

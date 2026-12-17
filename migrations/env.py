@@ -19,7 +19,7 @@ def run_migrations(connection: Connection) -> None:
 async def main() -> None:
     # Tests pass their own settings, so they never touch your database.
     settings = context.config.attributes.get("settings") or get_settings()
-    engine = create_engine(settings)
+    engine = create_engine(settings, owner=True)
     try:
         async with engine.connect() as connection:
             await connection.run_sync(run_migrations)

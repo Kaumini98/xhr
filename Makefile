@@ -18,6 +18,7 @@ down: ## Stop the stack (data is kept; add -v by hand to delete it)
 
 migrate: ## Create or update the database tables (run `make up` first)
 	uv run alembic upgrade head
+	uv run python -m app.db_role
 
 seed: ## Add 50 fake employees to the database (run `make migrate` first)
 	uv run python -m tools.seed_employees

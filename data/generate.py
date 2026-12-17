@@ -268,7 +268,7 @@ async def generate(settings: Settings, as_of: date, seed: int = SEED) -> dict[st
         raise ValueError("Fake data is only for APP_ENV=local or test")
     people = all_people()
     rows = make_rows(list(people), as_of, seed)
-    engine = create_engine(settings)
+    engine = create_engine(settings, owner=True)
     try:
         async with engine.begin() as conn:  # all rows are saved together, or none
             await add_people(conn, people)

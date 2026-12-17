@@ -22,6 +22,7 @@ from testcontainers.community.valkey import ValkeyContainer
 from app.core.config import Settings
 from app.core.db import create_engine
 from app.core.llm import FakeLLM, LLMError, LLMReply
+from app.db_role import set_password
 from app.main import create_app
 from tools.seed_employees import seed
 
@@ -99,10 +100,13 @@ def server() -> Iterator[Settings]:
     """Settings for a throwaway PostgreSQL and Valkey (synthetic credentials)."""
     postgres = PostgresContainer("postgres:16", username="xhr", password="test-only", dbname="xhr")
     with postgres as pg, ValkeyContainer(VALKEY_IMAGE) as valkey:
+        owner_url = pg.get_connection_url(driver=None)
         yield Settings(
             _env_file=None,
             app_env="test",
-            database_url=SecretStr(pg.get_connection_url(driver=None)),
+            # The app logs in as xhr_app, like in real life, so a missing permission is noticed.
+            database_url=SecretStr(owner_url.replace("xhr:test-only@", "xhr_app:app-only@")),
+            owner_database_url=SecretStr(owner_url),
             redis_url=SecretStr(f"redis://{valkey.get_host()}:{valkey.get_exposed_port()}/0"),
         )
 
@@ -118,6 +122,7 @@ def db(server: Settings) -> Iterator[Settings]:
     """An empty database with all tables; the tables are removed after the test."""
     config = alembic_config(server)
     command.upgrade(config, "head")
+    asyncio.run(set_password(server))
     yield server
     RUN_AUDIT.extend(audit_text(server))
     command.downgrade(config, "base")
@@ -126,10 +131,10 @@ def db(server: Settings) -> Iterator[Settings]:
 
 
 def run_sql(settings: Settings, sql: str, **values: Any) -> list[Any]:
-    """Run one SQL command, save it, and return its rows (if it gives any)."""
+    """Run one SQL command as the owner, save it, and return its rows (if it gives any)."""
 
     async def run() -> list[Any]:
-        engine = create_engine(settings)
+        engine = create_engine(settings, owner=True)
         try:
             async with engine.begin() as conn:
                 result = await conn.execute(text(sql), values)

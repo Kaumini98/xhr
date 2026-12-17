@@ -61,7 +61,7 @@ async def seed(settings: Settings) -> dict[str, int]:
     """Add the fake rows and return how many rows each table has now."""
     if settings.app_env not in {"local", "test"}:
         raise ValueError("Fake data is only for APP_ENV=local or test")
-    engine = create_engine(settings)
+    engine = create_engine(settings, owner=True)
     try:
         async with engine.begin() as conn:  # all rows are saved together, or none
             await add_people(conn, SEED_PEOPLE)

@@ -1,7 +1,7 @@
 """Application settings, read from environment variables (and `.env` if present).
 
-All names are listed in `.env.example`. Never log `database_url`, `redis_url` or
-`llm_api_key`: they contain secrets.
+All names are listed in `.env.example`. Never log `database_url`, `owner_database_url`,
+`redis_url` or `llm_api_key`: they contain secrets.
 """
 
 from decimal import Decimal
@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     app_env: str = "local"
     log_level: str = "INFO"
     # SecretStr hides the value if the settings object is ever printed or logged.
-    database_url: SecretStr = SecretStr("postgresql://xhr:change-me@localhost:5432/xhr")
+    # For the API: the role xhr_app, which sees only the rows of one employee (decision 0011).
+    database_url: SecretStr = SecretStr("postgresql://xhr_app:change-me-too@localhost:5432/xhr")
+    # For migrations and fake data only: the owner of the tables. The API container has no value.
+    owner_database_url: SecretStr | None = None
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
     # How long /health waits for each dependency before calling it "down".
     health_timeout_seconds: float = Field(default=2.0, gt=0)
