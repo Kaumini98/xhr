@@ -9,8 +9,11 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   (T2.1, [docs/data-model.md](docs/data-model.md),
   [decision 0010](docs/decisions/0010-pay-rules-and-fake-data.md))
 - Database tables for shifts, roster, attendance, leave, OT, payroll, payslips, EPF/ETF and
-  EPF opening balances. The database refuses wrong OT, EPF and ETF amounts. The tables are still
-  empty (T2.2)
+  EPF opening balances. The database refuses wrong OT, EPF and ETF amounts (T2.2)
+- `make generate`: 2,000 fake employees in 10 sections, with 6 months of shifts, attendance, leave, OT and
+  payslips that agree with each other, and ETF opening balances. The dates fit today, or the day in
+  `AS_OF=YYYY-MM-DD` (T2.3,
+  [decision 0010](docs/decisions/0010-pay-rules-and-fake-data.md))
 
 ## Unreleased - Phase 1: Identity and secure conversation
 

@@ -1,6 +1,6 @@
 # XHR data model
 
-Tasks: T2.1 (design), T2.2 and T2.3 (migrations) | Last change: 2026-12-17
+Tasks: T2.1 (design), T2.2 (migrations) and T2.3 (fake data) | Last change: 2026-12-17
 
 This page shows every table in the XHR database and how the tables are connected. The tables are
 written as Python classes in [app/core/models.py](../app/core/models.py) and created by the files in
@@ -224,7 +224,11 @@ in [decision 0010](decisions/0010-pay-rules-and-fake-data.md).
 3. **EPF balance** = `epf_opening_balances.amount` + all `epf_employee` and `epf_employer` amounts in
    the ledger. **ETF balance** = `etf_opening_balances.amount` + all `etf_employer` amounts. The opening
    balances are fake and set by the generator.
-4. **Fake data:** 2,000 employees with 6 months of data (T2.3).
+4. **Absence** does not change the pay: the basic pay is always paid in full.
+5. **Fake data:** 2,000 employees in 10 sections, made by [data/generate.py](../data/generate.py)
+   (T2.3). Seen from the day `AS_OF` (normally today): the 6 full months before it have payslips, the
+   current month has attendance and OT up to yesterday but no payslip, and the roster covers the next 14
+   days.
 
 Example: basic 30,020.00 gives an hourly rate of 150.10. 2.5 hours of OT pay 562.88. EPF is 2,401.60
 (employee) and 3,602.40 (employer), ETF is 900.60.

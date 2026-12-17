@@ -61,3 +61,13 @@ marking rules and the runner with `FakeLLM`, for free.
 
 T1.2 has no planned test ID either. Its checks are in `tests/integration/test_database.py`
 (`uv run pytest -k T1_2`) and use a throwaway PostgreSQL.
+
+## Phase 2
+
+| ID | Type | Title | Given | When | Then | Automated in |
+| --- | --- | --- | --- | --- | --- | --- |
+| P2-I1 | Integration | Fake data agrees with itself | An empty database | All 2,000 employees are generated, as of a normal day and as of New Year's Day | Attendance, OT records, payslip lines, EPF/ETF and leave agree for every employee; each check also notices a mistake made on purpose | `tests/integration/test_generate.py` |
+
+T2.1 and T2.2 have no planned test ID. Their checks are in `tests/integration/test_hr_tables.py`
+(`uv run pytest -k "T2_1 or T2_2"`). The other T2.3 checks are in the P2-I1 file
+(`uv run pytest -k T2_3`).

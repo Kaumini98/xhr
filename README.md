@@ -65,7 +65,12 @@ XHR can do, or `reset` to make it forget the conversation.
 ```bash
 make up         # starts everything; also creates or updates the tables
 make seed       # adds 50 fake employees; safe to run twice
+make generate   # 2,000 fake employees with 6 months of HR data; replaces time, leave and pay data
 ```
+
+`make generate` makes data that fits today: payslips for the last 6 full months, attendance up to
+yesterday and a roster for the next 2 weeks. Run it again on the day of a demo. For the same data every
+time, choose the day: `make generate AS_OF=2026-12-17`.
 
 `make migrate` updates the tables without restarting the API.
 
