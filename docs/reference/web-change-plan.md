@@ -1,10 +1,11 @@
 XHR web version: change plan for all phases
-Dec 12, 2026 · kaumini · updated Dec 16, 2026
+Dec 12, 2026 · kaumini · updated Dec 17, 2026
 
 ## Agreements with the senior (recorded 2026-12-16)
 
 This section wins over everything below it, and over Phases.pdf and Plan.pdf.
-Items marked **proposed** still need the senior's confirmation.
+Exception: the items marked **developer decision** were decided by Kaumini (developer), 17 Dec 2026,
+to be reviewed by the senior at the gate.
 
 **Schedule: the whole project in 3 weeks**
 
@@ -25,9 +26,9 @@ The "days" and "Est." figures below are the original estimates, kept for referen
 
 **English only**
 - No Sinhala, Tamil or Singlish. T1.5 (language detection) is removed.
-- **Proposed:** P1-U3 (language detector) is dropped with T1.5.
-- **Proposed:** T1.10 and P1-V1 become 20 English messages that check XHR stays on topic and
-  never invents pay data. Pass mark: 17 of 20.
+- **Developer decision:** P1-U3 (language detector) is dropped with T1.5.
+- **Developer decision:** T1.10 and P1-V1 become 20 English messages that check XHR stays on
+  topic and never invents pay data. Pass mark: 17 of 20.
 
 **Registration and access**
 - The worker sets a PIN after registration (T1.4 as planned).
@@ -194,8 +195,8 @@ Unchanged
 T1.10
 Eval set v1: 20 English messages; XHR stays on topic and never invents pay data
 0.75
-Changed (proposed)
-Tests: P1-U1, P1-U2, P1-U4, P1-I4, P1-P1 and P1-E1 stay as written. P1-U3 is dropped (proposed).
+Changed
+Tests: P1-U1, P1-U2, P1-U4, P1-I4, P1-P1 and P1-E1 stay as written. P1-U3 is dropped.
 Changed and new:
 ID
 Type
@@ -223,7 +224,7 @@ Access
 The lookup endpoint returns only name, company and section, and is rate-limited
 P1-V1
 LLM eval
-XHR stays on topic and never invents pay data in at least 17 of 20 English messages (proposed)
+XHR stays on topic and never invents pay data in at least 17 of 20 English messages
 Decisions to record: registration rules and error messages; how to handle one phone shared by two workers (now blocked by the unique phone rule).
 5 / 10
 Phases 2 to 6

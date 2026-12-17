@@ -33,7 +33,7 @@ IDs come from `docs/reference/web-change-plan.md`.
 | P1-I5 | Integration | Employee ID used twice | A registered employee | The same ID registers again | Refused with its own message | `tests/integration/test_registration.py` |
 | P1-I6 | Integration | Phone used twice | Two employees share a phone in HR records | Both register | The second is refused with its own message | `tests/integration/test_registration.py` |
 | P1-I7 | Integration | Two at the same moment | One employee | Several registrations arrive together | Exactly one account exists | `tests/integration/test_registration.py` |
-| P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section; lookup 11 within a minute is refused | `tests/access/test_lookup_access.py` |
+| P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section; lookup 61 within a minute is refused | `tests/access/test_lookup_access.py` |
 | P1-P1 | Privacy | No personal data left behind | All other tests have run | The app's log lines and the audit rows of the whole run are scanned, and those of one full journey | No PIN, full phone number, date of birth or name | `tests/security/test_privacy_scan.py` |
 | P1-E1 | Conversation | Name is remembered | A logged-in worker and `FakeLLM` | They say their name, ask for it 5 turns later, type "reset" and ask again | The model receives the name before the reset, and not after it | `tests/conversation/test_memory.py` |
 

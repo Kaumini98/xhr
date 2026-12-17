@@ -2,6 +2,9 @@
 
 Date: 2026-12-16 | Status: Accepted | Phase: 1 | Tasks: T1.6, T1.7
 
+Changed on 2026-12-17: the limit per IP address is 60 a minute instead of 10. Decided by
+Kaumini (developer), 17 Dec 2026, to be reviewed by the senior at the gate.
+
 ## Context
 A model remembers nothing between calls, so XHR must send the old messages again each time. More
 memory gives better follow-up answers, but costs more and keeps more private text. XHR must also
@@ -25,7 +28,7 @@ token counts.
 ## Decision
 B and D. The memory is deleted 30 minutes after the last message: longer than the 15-minute
 session, so a worker can log in again and continue. Chat allows 20 messages a minute per worker.
-Lookup, register, set PIN and login each allow 10 a minute per IP address. Register and set PIN
+Lookup, register, set PIN and login each allow 60 a minute per IP address. Register and set PIN
 were added to the task because they also reveal facts about Employee IDs and phone numbers.
 
 ## Consequences
@@ -36,8 +39,10 @@ were added to the task because they also reveal facts about Employee IDs and pho
 - If Valkey is down, the limited endpoints fail instead of working without a limit.
 
 **Known risks, to review before a pilot**
-- **Shared Wi-Fi.** Workers in one factory can share one IP address, so 10 a minute may be too low
-  at the start of a shift.
+- **Shared Wi-Fi.** Workers in one factory can share one IP address. The limit was raised from 10
+  to 60 for this. It can still be too low when a large shift starts, so measure it in the pilot.
+- **Faster guessing.** 60 a minute also lets one person look up names 6 times faster, about 3,600
+  IDs an hour. The lock after 3 wrong PINs still protects each account.
 - **Proxy.** Behind a proxy all users seem to have one IP address until the proxy is set up as
   trusted (Phase 7).
 - **Chat text is stored as plain text in Valkey** for up to 30 minutes, so access to Valkey must be

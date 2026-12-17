@@ -22,12 +22,12 @@ def test_P1_A1_there_is_no_way_to_list_employees(seeded_client: TestClient) -> N
 
 
 def test_P1_A1_lookup_is_rate_limited(seeded_client: TestClient) -> None:
-    def lookup(number: int) -> httpx.Response:
-        return seeded_client.get(f"/api/v1/employees/EMP{number:04d}/lookup")
+    def lookup() -> httpx.Response:
+        return seeded_client.get("/api/v1/employees/EMP0001/lookup")
 
-    assert [lookup(number).status_code for number in range(1, 11)] == [200] * 10
+    assert [lookup().status_code for _ in range(60)] == [200] * 60
 
-    refused = lookup(11)
+    refused = lookup()
 
     assert refused.status_code == 429
     assert set(refused.json()) == {"error"}  # no employee data

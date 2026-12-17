@@ -54,10 +54,10 @@ def test_T1_7_public_endpoints_are_limited_by_ip(
         body = {"employee_id": f"EMP9{number:03d}", "phone": "0000000001", "pin": "2580"}
         return seeded_client.post(f"/api/v1/{endpoint}", json=body, headers=headers)
 
-    first_ten = [attempt(number).status_code for number in range(10)]
-    refused = attempt(10)
+    first_60 = [attempt(number).status_code for number in range(60)]
+    refused = attempt(60)
 
-    assert 429 not in first_ten
+    assert 429 not in first_60
     assert refused.status_code == 429
     assert refused.json()["error"]["message"] == TOO_MANY_TRIES
     assert f"rate limited endpoint={endpoint}" in caplog.text

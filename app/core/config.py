@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # Rate limits (T1.7). Chat is counted per worker. Lookup, register, PIN and login are
     # counted per IP address, each on its own.
     chat_limit_per_minute: int = Field(default=20, gt=0)
-    ip_limit_per_minute: int = Field(default=10, gt=0)
+    ip_limit_per_minute: int = Field(default=60, gt=0)
 
     # Language model (T1.1). Any provider with an OpenAI-compatible API works.
     llm_provider: str = "deepseek"

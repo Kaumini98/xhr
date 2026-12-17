@@ -17,7 +17,7 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   (T1.4, [decision 0006](docs/decisions/0006-pin-and-sessions.md))
 - Conversation memory: the last 10 turns, deleted after 30 minutes; `reset` and `help` commands
   (T1.6, [decision 0007](docs/decisions/0007-memory-and-rate-limits.md))
-- Rate limits: 20 chat messages a minute per worker; 10 requests a minute per IP address for
+- Rate limits: 20 chat messages a minute per worker; 60 requests a minute per IP address for
   lookup, register, PIN and login (T1.7)
 - Audit log: registration, PIN, login, lockout, unlock, reset and logout each add a row that
   cannot be changed or removed (T1.8, [decision 0008](docs/decisions/0008-audit-log.md))
