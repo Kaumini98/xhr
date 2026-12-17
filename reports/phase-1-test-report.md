@@ -311,7 +311,7 @@ on the developer's computer were not recorded.
   clearly refuse. The other native-reader checks are still open.
 
 ## 7. Sign-off
-Developer: | Reviewer:
+Developer: Kaumini, 2026-12-17 | Reviewer:
 
 ---
 
