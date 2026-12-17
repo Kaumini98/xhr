@@ -28,6 +28,7 @@ def test_T1_2_migration_goes_up_down_and_up(server: Settings) -> None:
     tables |= {"shifts", "shift_roster", "attendance", "leave_balances", "ot_records"}  # T2.2
     tables |= {"payroll_runs", "payslips", "payslip_lines", "epf_etf_ledger"}  # T2.2
     tables |= {"epf_opening_balances"}  # T2.2
+    tables |= {"etf_opening_balances"}  # T2.3
 
     command.upgrade(config, "head")
     assert table_names(server) == tables

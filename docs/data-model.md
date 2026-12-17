@@ -1,6 +1,6 @@
 # XHR data model
 
-Tasks: T2.1 (design) and T2.2 (migrations) | Last change: 2026-12-17
+Tasks: T2.1 (design), T2.2 and T2.3 (migrations) | Last change: 2026-12-17
 
 This page shows every table in the XHR database and how the tables are connected. The tables are
 written as Python classes in [app/core/models.py](../app/core/models.py) and created by the files in
@@ -30,6 +30,7 @@ erDiagram
     payslips ||--o{ payslip_lines : "is made of"
     payslips ||--o| epf_etf_ledger : "has EPF and ETF in"
     employees ||--o| epf_opening_balances : "starts with"
+    employees ||--o| etf_opening_balances : "starts with"
 
     companies {
         int id PK
@@ -129,6 +130,11 @@ erDiagram
         date as_of
         numeric amount
     }
+    etf_opening_balances {
+        string employee_id PK, FK
+        date as_of
+        numeric amount
+    }
 ```
 
 ## Which tables a worker's questions use
@@ -142,6 +148,7 @@ erDiagram
 | "Was I marked absent on Monday?" | `attendance` |
 | "What is my shift tomorrow?" | `shift_roster` finds the day, `shifts` has the times |
 | "What is my EPF balance?" | `epf_opening_balances` plus `epf_etf_ledger`, with `payroll_runs` for the months |
+| "What is my ETF balance?" | The same, with `etf_opening_balances` |
 
 The employee ID always comes from the login session, never from the message. `users` and `audit_log`
 are used on the way (login and history), but they do not hold the answer.
@@ -166,7 +173,7 @@ are used on the way (login and history), but they do not hold the answer.
 | `leave_balances` | One leave type for one worker in one year | Anything but 14 annual, 7 casual and 7 sick days; more days taken than entitled |
 | `ot_records` | Overtime on one day | An amount that is not hours × hourly rate × 1.5; OT on a day without attendance |
 
-**Pay (migration 0006)**
+**Pay (migration 0006; the ETF opening balance is 0007)**
 
 | Table | One row is | The database refuses |
 | --- | --- | --- |
@@ -175,6 +182,7 @@ are used on the way (login and history), but they do not hold the answer.
 | `payslip_lines` | One line. Earnings: `basic`, `overtime`. Deductions: `epf_employee`, `advance`, `meals`, `welfare`. Amounts are always above 0; `line_type` says if it is added or cut | Other codes; an earning marked as a deduction; the same code twice |
 | `epf_etf_ledger` | EPF and ETF of one worker for one month. The company pays `epf_employer` and `etf_employer`; they are not cut from the pay | Anything but exactly 8%, 12% and 3% of `epf_wages`; a month without a payslip |
 | `epf_opening_balances` | The EPF an employee already had at the start of the day `as_of`, before our first month | Two rows for one employee; an amount below 0 |
+| `etf_opening_balances` | The same for ETF | The same |
 
 ## Design choices
 
@@ -198,7 +206,8 @@ are used on the way (login and history), but they do not hold the answer.
 These need several rows, so the data generator (T2.3) must follow them and test P2-I1 must prove it:
 
 - `epf_wages` equals the `basic` line, and `hourly_rate` is that basic pay / 200.
-- `as_of` is the first day of the first month in the ledger, so no month is counted twice.
+- `as_of` is the first day of the first month in the ledger, for EPF and ETF, so no month is counted
+  twice.
 - The lines of a payslip add up to its `gross` and `total_deductions`.
 - The `overtime` line equals the month's `ot_records`, and the `epf_employee` line equals the ledger.
 - `taken_days` equals the leave days in `attendance`, and OT is only on days with status `present`.
@@ -213,7 +222,8 @@ in [decision 0010](decisions/0010-pay-rules-and-fake-data.md).
    (employer), ETF 3% (employer).
 2. **Hourly rate** = monthly basic / 200. **OT pay** = hourly rate × 1.5 × OT hours.
 3. **EPF balance** = `epf_opening_balances.amount` + all `epf_employee` and `epf_employer` amounts in
-   the ledger. The opening balance is fake and set by the generator. ETF has no opening balance.
+   the ledger. **ETF balance** = `etf_opening_balances.amount` + all `etf_employer` amounts. The opening
+   balances are fake and set by the generator.
 4. **Fake data:** 2,000 employees with 6 months of data (T2.3).
 
 Example: basic 30,020.00 gives an hourly rate of 150.10. 2.5 hours of OT pay 562.88. EPF is 2,401.60

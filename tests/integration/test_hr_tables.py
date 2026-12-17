@@ -34,6 +34,7 @@ GOOD_ROWS = [
     " (1, 'epf_employee', 'deduction', 2401.60), (1, 'advance', 'deduction', 2000)",
     "epf_etf_ledger VALUES ('EMP0001', 1, 30020, 2401.60, 3602.40, 900.60)",
     "epf_opening_balances VALUES ('EMP0001', '2026-11-01', 100000)",
+    "etf_opening_balances VALUES ('EMP0001', '2026-11-01', 15000)",
 ]
 
 # The rule that must refuse the row, and the row.
@@ -88,6 +89,9 @@ BAD_ROWS = [
     ("pk_epf_opening_balances", "epf_opening_balances VALUES ('EMP0001', '2026-12-01', 1)"),
     ("fk_epf_opening_balances", "epf_opening_balances VALUES ('EMP9999', '2026-11-01', 1)"),
     ("ck_epf_opening_balances", "epf_opening_balances VALUES ('EMP0002', '2026-11-01', -1)"),
+    ("pk_etf_opening_balances", "etf_opening_balances VALUES ('EMP0001', '2026-12-01', 1)"),
+    ("fk_etf_opening_balances", "etf_opening_balances VALUES ('EMP9999', '2026-11-01', 1)"),
+    ("ck_etf_opening_balances", "etf_opening_balances VALUES ('EMP0002', '2026-11-01', -1)"),
 ]
 
 

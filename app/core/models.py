@@ -4,7 +4,7 @@
     employees -> shift_roster, attendance, leave_balances, payslips
     attendance -> ot_records
     payslips -> payslip_lines, epf_etf_ledger
-    employees -> epf_opening_balances
+    employees -> epf_opening_balances, etf_opening_balances
 
 docs/data-model.md has the full diagram.
 `employees` is the HR record. `users` holds XHR accounts: at most one per employee.
@@ -302,6 +302,17 @@ class EpfOpeningBalance(Base):
     """The EPF an employee had before our first month. Balance now = this + the ledger."""
 
     __tablename__ = "epf_opening_balances"
+    __table_args__ = (CheckConstraint("amount >= 0", name="amount_not_negative"),)
+
+    employee_id: Mapped[str] = mapped_column(ForeignKey("employees.employee_id"), primary_key=True)
+    as_of: Mapped[date]
+    amount: Mapped[Decimal] = mapped_column(Money)
+
+
+class EtfOpeningBalance(Base):
+    """The ETF an employee had before our first month. Balance now = this + the ledger."""
+
+    __tablename__ = "etf_opening_balances"
     __table_args__ = (CheckConstraint("amount >= 0", name="amount_not_negative"),)
 
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.employee_id"), primary_key=True)
