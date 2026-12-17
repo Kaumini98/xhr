@@ -14,6 +14,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   payslips that agree with each other, and ETF opening balances. The dates fit today, or the day in
   `AS_OF=YYYY-MM-DD` (T2.3,
   [decision 0010](docs/decisions/0010-pay-rules-and-fake-data.md))
+- `HRSystem`: the one interface for reading HR data, with a PostgreSQL adapter. Contract tests check
+  every adapter in the same way. Months that are not published yet stay hidden (T2.4)
 
 ## Unreleased - Phase 1: Identity and secure conversation
 

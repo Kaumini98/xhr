@@ -34,6 +34,8 @@ A, C, E, G, I, K and M:
 - Hourly rate = monthly basic / 200. OT pay = hourly rate x 1.5 x OT hours.
 - EPF balance = opening balance + all EPF contributions (8% and 12%) in our 6 months of data.
 - ETF balance = opening balance + all ETF contributions (3%) in our 6 months of data.
+- A payroll month that is not published yet is left out of both balances, so XHR never shows part of a
+  hidden payslip (added in T2.4, approved by Kaumini, 17 Dec 2026).
 - The generator (T2.3) makes 2,000 fake employees, with an EPF and an ETF opening balance for each.
 - They work in 10 sections of 200 people: the 5 of Phase 1 plus Ironing, Washing, Embroidery, Stores and
   Maintenance.

@@ -153,6 +153,10 @@ erDiagram
 The employee ID always comes from the login session, never from the message. `users` and `audit_log`
 are used on the way (login and history), but they do not hold the answer.
 
+Tools never read these tables themselves. They ask `HRSystem` in
+[app/adapters/hr/interface.py](../app/adapters/hr/interface.py), and the adapter in
+[postgres.py](../app/adapters/hr/postgres.py) does the SQL (T2.4).
+
 ## The tables in simple words
 
 **From Phase 1 (not changed)**
@@ -223,7 +227,7 @@ in [decision 0010](decisions/0010-pay-rules-and-fake-data.md).
 2. **Hourly rate** = monthly basic / 200. **OT pay** = hourly rate × 1.5 × OT hours.
 3. **EPF balance** = `epf_opening_balances.amount` + all `epf_employee` and `epf_employer` amounts in
    the ledger. **ETF balance** = `etf_opening_balances.amount` + all `etf_employer` amounts. The opening
-   balances are fake and set by the generator.
+   balances are fake and set by the generator. Months that are not published yet are not counted.
 4. **Absence** does not change the pay: the basic pay is always paid in full.
 5. **Fake data:** 2,000 employees in 10 sections, made by [data/generate.py](../data/generate.py)
    (T2.3). Seen from the day `AS_OF` (normally today): the 6 full months before it have payslips, the

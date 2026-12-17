@@ -40,7 +40,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["app/core", "app/tools"]
+files = ["app/core", "app/tools", "app/adapters"]
 
 # asyncpg ships without type hints; treat it as untyped instead of failing.
 [[tool.mypy.overrides]]

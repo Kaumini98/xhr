@@ -14,7 +14,7 @@ repos:
         language: system
         types: [python]
       - id: mypy
-        name: mypy (app/core, app/tools)
+        name: mypy (app/core, app/tools, app/adapters)
         entry: uv run mypy
         language: system
         types: [python]
