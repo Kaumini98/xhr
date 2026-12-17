@@ -174,7 +174,7 @@ Session security: PIN set after registration (Argon2), session token, 15-minute 
 PIN kept (agreed 2026-12-16)
 T1.5
 Language handling for text
-—
+0.75
 Back (decided 2026-12-17)
 4 / 10
 ID Task Est. Change

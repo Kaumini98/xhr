@@ -13,7 +13,7 @@ reply in the worker's language, so it must first find out which one that is, for
 ## Options considered
 | Option | For | Against | Evidence |
 | --- | --- | --- | --- |
-| **Detector** A. Our own: count letters, then look for Singlish words | Free, fast, no new package; nothing leaves our server | The word list needs care and will miss spellings | P1-U3 measures it |
+| **Detector** A. Our own: count letters, then look for Singlish words | Free, fast, no new package; nothing leaves our server | The word list needs care and will miss spellings | P1-U3: 40 of 40. On 35 harder messages outside that set (tried by hand, 17 Dec): 33, with 18 of 20 in Singlish |
 | B. A language detection library | Knows many languages | A new dependency, and we know of none that offers Singlish | Not tried |
 | C. Ask the model | Understands unusual spelling | Cost and waiting time for every message; normal tests may not call it | Not tried |
 | **Chosen language** **D. The worker's choice wins over the message** | Helps workers who type Singlish but prefer to read Sinhala | They must type `language auto` to go back | Chosen by Kaumini; not yet tried with workers |
