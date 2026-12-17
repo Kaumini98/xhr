@@ -86,21 +86,22 @@ jobs:
 
       # The steps below run even when tests fail, so the report shows what broke.
       # Also fails the run if any test was skipped (template: "Skipped must be 0").
+      # The phase number comes from the test IDs, e.g. P1-U1 is phase 1.
       - name: Build the phase test report
+        id: report
         if: ${{ !cancelled() && hashFiles('reports/junit.xml') != '' && hashFiles('reports/web-junit.xml') != '' && hashFiles('reports/e2e-junit.xml') != '' }}
         run: |
-          uv run python tools/ci_report.py --phase 0 \
+          uv run python tools/ci_report.py \
             --junit reports/junit.xml reports/web-junit.xml reports/e2e-junit.xml \
-            --coverage reports/coverage.xml \
-            --out reports/phase-0-test-report.md
+            --coverage reports/coverage.xml
 
       - name: Upload the test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: phase-0-test-report
+          name: phase-${{ steps.report.outputs.phase || 'unknown' }}-test-report
           path: |
-            reports/phase-0-test-report.md
+            reports/phase-${{ steps.report.outputs.phase || 'unknown' }}-test-report.md
             reports/junit.xml
             reports/web-junit.xml
             reports/e2e-junit.xml

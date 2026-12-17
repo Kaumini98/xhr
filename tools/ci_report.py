@@ -5,8 +5,11 @@ JUnit XML comes from pytest (backend) and Vitest (web app); pass one or more fil
 CI runs this after the tests (see .github/workflows/ci.yml). You can also run it locally:
 
     make test PYTEST_ARGS="--junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml"
-    uv run python tools/ci_report.py --phase 0 --junit reports/junit.xml \
-        --coverage reports/coverage.xml --out reports/phase-0-test-report.md
+    uv run python tools/ci_report.py --junit reports/junit.xml \
+        --coverage reports/coverage.xml
+
+The phase is the highest one in the test IDs, so the report is called "Phase 2" as soon as the
+first Phase 2 test exists. Use --phase to choose it yourself.
 
 The format follows "Phase test report" in docs/reference/Templates.pdf.
 Only the Python standard library is used, so there is nothing extra to install.
@@ -95,6 +98,19 @@ def read_coverage(path: Path) -> str:
     return f"{rate * 100:.1f}%"
 
 
+def latest_phase(results: list[Result]) -> str:
+    """The highest phase number in the test IDs: P1-U1 and T1.5 are both phase 1."""
+    return max((r.test_id[1] for r in results if r.test_id[1:2].isdigit()), default="0")
+
+
+def scan_result(results: list[Result]) -> str:
+    """What the privacy tests (P1-P1) found in the logs and the audit rows."""
+    scans = [r for r in results if r.type == "Privacy"]
+    if not scans:
+        return "not run"
+    return "clean" if all(r.result == "Pass" for r in scans) else "FAILED"
+
+
 def build_report(phase: str, results: list[Result], coverage: str) -> str:
     """Return the report as Markdown text."""
     commit = os.environ.get("GITHUB_SHA", "local")[:7]
@@ -137,7 +153,7 @@ def build_report(phase: str, results: list[Result], coverage: str) -> str:
         "",
         "## 4. Privacy and access",
         f"Access, privacy and security tests: {len(access)} run, {access_failed} failed. "
-        "Log scan: not run. Data scan: not run.",
+        f"Log and audit row scan: {scan_result(results)}.",
         "",
         "## 5. Failures found during the phase",
         "_Written by the developer._",
@@ -160,19 +176,26 @@ def skipped_tests(results: list[Result]) -> list[str]:
 def main() -> int:
     """Write the report. Return 1 (CI fails) if any test was skipped, else 0."""
     parser = argparse.ArgumentParser(description="Build the phase test report.")
-    parser.add_argument("--phase", required=True, help="Phase number, e.g. 0")
+    parser.add_argument("--phase", help="Phase number; default: from the test IDs")
     parser.add_argument(
         "--junit", type=Path, nargs="+", required=True, help="JUnit XML file(s): pytest, Vitest"
     )
     parser.add_argument("--coverage", type=Path, required=True, help="coverage XML file")
-    parser.add_argument("--out", type=Path, required=True, help="Markdown file to write")
+    parser.add_argument("--out", type=Path, help="default: reports/phase-N-test-report.md")
     args = parser.parse_args()
 
     results = read_all_junit(args.junit)
-    report = build_report(args.phase, results, read_coverage(args.coverage))
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(report, encoding="utf-8")
-    print(f"Wrote {args.out}")
+    phase = args.phase or latest_phase(results)
+    out = args.out or Path(f"reports/phase-{phase}-test-report.md")
+    report = build_report(phase, results, read_coverage(args.coverage))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report, encoding="utf-8")
+    print(f"Wrote {out}")
+
+    # On GitHub, tell the next step which phase it is.
+    if output := os.environ.get("GITHUB_OUTPUT"):
+        with open(output, "a", encoding="utf-8") as f:
+            f.write(f"phase={phase}\n")
 
     # On GitHub, also show the report on the run's Summary page.
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
