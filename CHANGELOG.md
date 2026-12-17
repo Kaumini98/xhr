@@ -23,6 +23,9 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   cannot be changed or removed (T1.8, [decision 0008](docs/decisions/0008-audit-log.md))
 - System prompt v1: the rules XHR sends to the model on every call. Each LLM log line has
   `prompt_version` (T1.9)
+- Four languages: XHR replies in Sinhala, Tamil, English or Singlish, to match each message. The
+  `language` command sets a fixed one. System prompt v2
+  (T1.5, [decision 0009](docs/decisions/0009-languages.md))
 
 ### Changed
 - `.env.example` has a planning rate of 335 LKR for one USD, so the logs can show the cost in LKR
@@ -34,7 +37,6 @@ Important changes to XHR, newest first. Task IDs are in brackets.
 - `make up` creates or updates the database tables before the API starts (T1.3)
 - The access log shows the path pattern, never what a user typed in the path (T1.3)
 - Dates are masked in the logs, because they can be a date of birth (T1.8)
-- English only: language detection (T1.5) is removed from the plan
 
 ## Unreleased - Phase 0: Foundations
 

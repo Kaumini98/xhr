@@ -10,7 +10,19 @@ edit a merged prompt: add a new file and change `SYSTEM_PROMPT` in `app/core/pro
 
 | Version | Date | Task | What changed |
 | --- | --- | --- | --- |
-| `system_v1` | 2026-12-16 | T1.9 | First version. Not yet measured with the eval set (T1.10) |
+| `system_v2` | 2026-12-17 | T1.5 | Replies in the worker's language instead of English only. All other rules are the same. Not yet measured with the eval set (T1.10) |
+| `system_v1` | 2026-12-16 | T1.9 | First version. Never measured with an eval set |
+
+## Language handling (T1.5, [decision 0009](../decisions/0009-languages.md))
+
+Tried in the browser on 2026-12-17 with the real model: a pay question in English, Singlish, Sinhala
+and Tamil was answered in the same language, with no amount. The `language` command and the saved
+choice work too.
+
+Claude drafted the fixed replies (`app/core/replies.py`) and the test messages
+(`evals/phase-1/language.jsonl`). Still to do:
+- [ ] **Tamil:** someone who reads Tamil checks them. Not confirmed yet (17 Dec 2026).
+- [ ] **Sinhala and Singlish:** the check is not confirmed yet (17 Dec 2026).
 
 ## To decide before any pilot with real data
 

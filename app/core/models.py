@@ -26,6 +26,10 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 PHONE_RULE = r"phone_number ~ '^\+94[0-9]{9}$'"
 
 
+# The same four as LANGUAGES in app/core/language.py.
+LANGUAGE_RULE = "preferred_language IN ('sinhala', 'tamil', 'english', 'singlish')"
+
+
 class Base(DeclarativeBase):
     # Gives every rule a predictable name, e.g. "uq_users_phone_number".
     metadata = MetaData(
@@ -72,7 +76,10 @@ class User(Base):
     """An XHR account, created by registration (T1.3)."""
 
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint(PHONE_RULE, name="phone_format"),)
+    __table_args__ = (
+        CheckConstraint(PHONE_RULE, name="phone_format"),
+        CheckConstraint(LANGUAGE_RULE, name="preferred_language_known"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.employee_id"), unique=True)
@@ -82,6 +89,8 @@ class User(Base):
     pin_hash: Mapped[str | None] = mapped_column(String(200))
     failed_pin_attempts: Mapped[int] = mapped_column(server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Chosen with the "language" command (T1.5). Empty: follow the language of each message.
+    preferred_language: Mapped[str | None] = mapped_column(String(10))
 
 
 class AuditEntry(Base):

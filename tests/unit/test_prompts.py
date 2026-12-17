@@ -50,8 +50,8 @@ def test_T1_9_version_is_logged_without_content(caplog: pytest.LogCaptureFixture
 
     lines = [r.getMessage() for r in caplog.records if r.name == "app.llm"]
     assert [line.split(" provider=")[0] for line in lines] == [
-        "llm ok prompt_version=system_v1",
-        "llm failed prompt_version=system_v1",
+        "llm ok prompt_version=system_v2",
+        "llm failed prompt_version=system_v2",
     ]
     prompt_lines = [line for line in SYSTEM_PROMPT.text.splitlines() if line]
     for private in (SECRET_TEXT, REPLY_TEXT, *prompt_lines):
@@ -62,7 +62,7 @@ def test_T1_9_version_is_logged_without_content(caplog: pytest.LogCaptureFixture
     "rule",
     [
         "the HR assistant for factory workers at ABC Company (Pvt) Ltd",
-        "Reply in English only",
+        "Reply only in the language named at the end of these rules",
         "Use short sentences and simple words",
         "You cannot check pay, overtime (OT), leave or policy yet",
         "Never invent or guess",
@@ -83,3 +83,24 @@ def test_T1_9_missing_or_empty_prompt_is_refused(tmp_path: Path) -> None:
         load_prompt("empty", tmp_path)
     with pytest.raises(FileNotFoundError):
         load_prompt("missing", tmp_path)
+
+
+def test_T1_5_v2_changes_only_the_language_rule() -> None:
+    def rules(version: str) -> list[str]:
+        return " ".join(load_prompt(version).text.split()).split(" - ")
+
+    old, new = rules("system_v1"), rules("system_v2")
+
+    assert [rule for rule in old if rule not in new] == [
+        "Reply in English only, even if the worker writes in another language.",
+        old[-1],  # the same rule, but v2 has one more line after it
+    ]
+    assert new[-1] == old[-1] + " Reply in {language}."
+
+
+def test_T1_5_language_is_filled_in_and_version_stays() -> None:
+    prompt = SYSTEM_PROMPT.in_language("Singlish")
+
+    assert prompt.text.endswith("Reply in Singlish.")
+    assert "{" not in prompt.text
+    assert prompt.version == "system_v2"

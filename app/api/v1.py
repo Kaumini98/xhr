@@ -43,6 +43,5 @@ async def limit_chat(request: Request, session: VerifiedSession) -> None:
 async def chat(body: ChatRequest, request: Request, session: VerifiedSession) -> ChatReply:
     """Answer a logged-in worker. Never log the message: it can be personal."""
     state = request.app.state
-    return ChatReply(
-        reply=await answer(state.model, state.memory, session.employee_id, body.message)
-    )
+    reply = await answer(state.engine, state.model, state.memory, session.employee_id, body.message)
+    return ChatReply(reply=reply)

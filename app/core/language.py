@@ -6,9 +6,13 @@ it can hint at their community.
 """
 
 import re
-from typing import Literal, get_args
+from typing import Literal, cast, get_args
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.llm import Message
+from app.core.models import User
 
 Language = Literal["sinhala", "tamil", "english", "singlish"]
 LANGUAGES: tuple[Language, ...] = get_args(Language)
@@ -66,3 +70,18 @@ def reply_language(chosen: Language | None, message: str, history: list[Message]
         if found := detect(text):
             return found
     return "english"
+
+
+async def chosen_language(engine: AsyncEngine, employee_id: str) -> Language | None:
+    """The language this worker chose with the "language" command, or None for automatic."""
+    async with engine.connect() as conn:
+        query = select(User.preferred_language).where(User.employee_id == employee_id)
+        return cast(Language | None, await conn.scalar(query))
+
+
+async def choose_language(engine: AsyncEngine, employee_id: str, language: Language | None) -> None:
+    """Save the worker's choice. None means automatic."""
+    async with engine.begin() as conn:
+        await conn.execute(
+            update(User).where(User.employee_id == employee_id).values(preferred_language=language)
+        )

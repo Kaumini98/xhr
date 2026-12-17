@@ -1,51 +1,85 @@
-"""Answers one chat message: a command ("reset", "help") or a reply from the model (T1.6).
+"""Answers one chat message: a command ("reset", "help", "language") or a reply from the model.
 
-Logging rule: only the kind of message and counts. Never the message or the reply.
+T1.6: commands and memory. T1.5: replies in the worker's language.
+Logging rule: only the kind of message and counts. Never the message, the reply or the language.
 """
 
 import logging
 
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core import replies
+from app.core.language import (
+    LANGUAGES,
+    Language,
+    choose_language,
+    chosen_language,
+    reply_language,
+)
 from app.core.llm import ChatModel, LLMError
 from app.core.memory import ConversationMemory
 from app.core.prompts import SYSTEM_PROMPT
 
 logger = logging.getLogger("app.chat")
 
-RESET_REPLY = "Done. I have forgotten our conversation."
-# Keep this true: list only what XHR can do today.
-HELP_REPLY = (
-    "I am XHR, your HR assistant. You can chat with me, and I remember the last part of our "
-    "conversation for a short time. I cannot check your pay, leave or other HR records yet. "
-    'Type "reset" to make me forget our conversation, or "help" to see this message.'
-)
-NO_ANSWER = "Sorry, I cannot answer right now. Please try again in a moment."
+# What can follow "language": the English name, or the language's own name.
+CHOICES: dict[str, Language | None] = {
+    "auto": None,
+    **{language: language for language in LANGUAGES},
+    **{replies.NAMES[language].lower(): language for language in LANGUAGES},
+}
+
+
+async def _language_command(
+    engine: AsyncEngine, employee_id: str, typed: str, chosen: Language | None, now: Language
+) -> str:
+    """Save the typed choice, or show the menu. `now` is the language used until now."""
+    if typed not in CHOICES:
+        current = replies.NAMES[chosen] if chosen else "auto"
+        return replies.LANGUAGE_MENU[now].format(current=current, options=replies.OPTIONS)
+    choice = CHOICES[typed]
+    await choose_language(engine, employee_id, choice)
+    return replies.LANGUAGE_SET[choice] if choice else replies.LANGUAGE_AUTO[now]
 
 
 async def answer(
-    model: ChatModel, memory: ConversationMemory, employee_id: str, message: str
+    engine: AsyncEngine,
+    model: ChatModel,
+    memory: ConversationMemory,
+    employee_id: str,
+    message: str,
 ) -> str:
     """Reply to a logged-in worker. `employee_id` must come from their session."""
+    history = await memory.history(employee_id)
+    chosen = await chosen_language(engine, employee_id)
     # A command is the whole message, so "how do I reset my PIN?" still goes to the model.
-    command = message.strip().lower()
-    if command == "reset":
+    words = message.lower().split()
+    is_language_command = words[:1] == ["language"] and len(words) <= 2
+    # The words of a command are English, so they do not show which language the worker uses.
+    is_command = is_language_command or words in (["reset"], ["help"])
+    language = reply_language(chosen, "" if is_command else message, history)
+
+    if is_language_command:
+        logger.info("chat kind=language")
+        return await _language_command(engine, employee_id, words[-1], chosen, language)
+    if words == ["reset"]:
         await memory.clear(employee_id)
         logger.info("chat kind=reset")
-        return RESET_REPLY
-    if command == "help":
+        return replies.RESET[language]
+    if words == ["help"]:
         logger.info("chat kind=help")
-        return HELP_REPLY
+        return replies.HELP[language]
 
-    history = await memory.history(employee_id)
+    prompt = SYSTEM_PROMPT.in_language(replies.NAMES[language])
     try:
         messages = [*history, {"role": "user", "content": message}]
-        reply = (await model.chat(messages, prompt=SYSTEM_PROMPT)).content
+        reply = (await model.chat(messages, prompt=prompt)).content
         if not reply.strip():
             raise LLMError("empty_reply")
     except LLMError as error:
         logger.warning("chat kind=failed reason=%s", error.reason)
-        raise HTTPException(503, NO_ANSWER) from None
+        raise HTTPException(503, replies.NO_ANSWER[language]) from None
     await memory.add(employee_id, message, reply)
     logger.info("chat kind=message remembered_turns=%d", len(history) // 2)
     return reply

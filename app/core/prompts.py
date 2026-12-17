@@ -1,10 +1,10 @@
 """The rules XHR sends to the model before every conversation (T1.9).
 
 Each version is one file in app/prompts/, and the whole file is sent. The file name is the
-version in the logs, so never edit a merged prompt: add system_v2.md and change SYSTEM_PROMPT.
+version in the logs, so never edit a merged prompt: add system_v3.md and change SYSTEM_PROMPT.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 PROMPT_FOLDER = Path(__file__).parents[1] / "prompts"
@@ -16,6 +16,10 @@ class SystemPrompt:
     version: str
     text: str = field(repr=False)
 
+    def in_language(self, language: str) -> "SystemPrompt":
+        """The same prompt and version, with "{language}" filled in."""
+        return replace(self, text=self.text.replace("{language}", language))
+
 
 def load_prompt(version: str, folder: Path = PROMPT_FOLDER) -> SystemPrompt:
     """Read <version>.md. Raises if the file is missing or empty."""
@@ -26,4 +30,4 @@ def load_prompt(version: str, folder: Path = PROMPT_FOLDER) -> SystemPrompt:
 
 
 # Read once, when the API starts: without its rules XHR must not start.
-SYSTEM_PROMPT = load_prompt("system_v1")
+SYSTEM_PROMPT = load_prompt("system_v2")

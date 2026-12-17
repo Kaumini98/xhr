@@ -25,6 +25,7 @@ IDs come from `docs/reference/web-change-plan.md`.
 | --- | --- | --- | --- | --- | --- | --- |
 | P1-U1 | Unit | PIN is only stored as a hash | A chosen PIN | It is saved and checked | The right PIN passes, a wrong one fails, and the plain PIN is stored nowhere | `tests/unit/test_pin.py`, `tests/integration/test_login.py` |
 | P1-U2 | Unit | Three wrong PINs lock | A fake clock | Three wrong PINs are tried | Locked, also for the right PIN; open again after exactly 30 minutes | `tests/unit/test_pin.py`, `tests/integration/test_login.py` |
+| P1-U3 | Unit | Language is detected | 40 labelled messages, 10 per language (`evals/phase-1/language.jsonl`) | Each one goes through the detector | At least 36 are right, and at least 8 in each language | `tests/unit/test_language.py` |
 | P1-U4 | Unit | Memory is limited | A fake clock and a throwaway Valkey | 12 turns are saved, then time passes | Only the last 10 are kept; all are gone 30 minutes after the last message | `tests/integration/test_memory.py` |
 | P1-I1 | Integration | Registration works | A fake employee | They look up their ID and register with the HR phone | The right name, company and section are shown; one account exists | `tests/integration/test_registration.py` |
 | P1-I2 | Integration | Unknown Employee ID | The fake employees | An ID that does not exist is looked up or registered | "Employee ID not found" and no data | `tests/integration/test_registration.py` |
@@ -46,6 +47,9 @@ The other T1.6 and T1.7 checks are in the P1-U4, P1-E1 and P1-I3 files, in
 T1.1 has no planned test ID of its own. Its checks are in `tests/unit/test_llm.py`
 (`uv run pytest -k T1_1`). `tests/conftest.py` blocks real LLM calls in every test: use
 `FakeLLM`.
+
+The other T1.5 checks are in `tests/unit/test_language.py`, `tests/unit/test_prompts.py` and
+`tests/integration/test_language.py` (`uv run pytest -k T1_5`).
 
 T1.9 has no planned test ID either. Its checks are in `tests/unit/test_prompts.py` and
 `tests/integration/test_chat.py` (`uv run pytest -k T1_9`). They prove that the rules are sent to
