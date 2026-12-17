@@ -43,7 +43,7 @@ computer (for example on Windows). Use 5433 instead. Change two lines in `.env`,
 run `make up` again:
 
 1. Set `POSTGRES_HOST_PORT` to `5433`.
-2. In `DATABASE_URL`, change `localhost:5432` to `localhost:5433`.
+2. In `DATABASE_URL` and `OWNER_DATABASE_URL`, change `localhost:5432` to `localhost:5433`.
 
 ## Open it
 
@@ -123,11 +123,13 @@ They live in `.env`. Example values are in [.env.example](.env.example). Never c
 | `POSTGRES_USER` | Database user name |
 | `POSTGRES_PASSWORD` | Database password (secret) |
 | `POSTGRES_DB` | Database name |
+| `APP_DB_PASSWORD` | Password of `xhr_app`, the database role of the API (secret; letters and digits only) |
 | `API_HOST_PORT` | API port on your computer |
 | `POSTGRES_HOST_PORT` | PostgreSQL port on your computer |
 | `REDIS_HOST_PORT` | Valkey port on your computer |
 | `WEB_HOST_PORT` | Web app port on your computer |
-| `DATABASE_URL` | Database address when the API runs outside Docker (secret: holds the password) |
+| `DATABASE_URL` | Database address for the API outside Docker, as `xhr_app` (secret: holds the password) |
+| `OWNER_DATABASE_URL` | Database address for `make migrate`, `make seed` and `make generate`, as the owner (secret) |
 | `REDIS_URL` | Valkey address when the API runs outside Docker |
 | `HEALTH_TIMEOUT_SECONDS` | How long `/health` waits for each service |
 | `WEB_ORIGIN` | The only web address allowed to call the API (CORS) |
@@ -141,9 +143,21 @@ They live in `.env`. Example values are in [.env.example](.env.example). Never c
 | `LLM_PRICE_INPUT_USD`, `LLM_PRICE_CACHED_INPUT_USD`, `LLM_PRICE_OUTPUT_USD` | Price in USD per 1 million tokens |
 | `LLM_USD_TO_LKR` | LKR for one USD; while empty, the cost is logged as unknown |
 
+### Moving an older `.env`
+
+Since T2.6 the API has its own database role. In a `.env` from before that:
+
+1. Rename `DATABASE_URL` to `OWNER_DATABASE_URL`. Keep its value.
+2. Add `APP_DB_PASSWORD=` with a new password (letters and digits only).
+3. Add a new `DATABASE_URL=`: the same address, but with the user `xhr_app` and the new password.
+
+Then run `make up`. Your data stays. To change the password later, change it in both places and run
+`make up` again.
+
 Some values must match each other:
 
-- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTGRES_HOST_PORT` with `DATABASE_URL`
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTGRES_HOST_PORT` with `OWNER_DATABASE_URL`
+- `APP_DB_PASSWORD`, `POSTGRES_DB` and `POSTGRES_HOST_PORT` with `DATABASE_URL`
 - `REDIS_HOST_PORT` with `REDIS_URL`
 - `WEB_HOST_PORT` with `WEB_ORIGIN`
 - `API_HOST_PORT` with `VITE_API_URL`

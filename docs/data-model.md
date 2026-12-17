@@ -153,6 +153,11 @@ erDiagram
 The employee ID always comes from the login session, never from the message. `users` and `audit_log`
 are used on the way (login and history), but they do not hold the answer.
 
+PostgreSQL checks this too (T2.6, [decision 0011](decisions/0011-access-control.md)). The API logs in as
+`xhr_app`, which sees only the logged-in employee's rows in the nine tables with pay, leave, time and
+EPF/ETF data. **A new table needs its own `GRANT`, and a policy if it holds employee data**, in its
+migration. Test P2-A2 fails until the table is in one of its two lists.
+
 Tools never read these tables themselves. They ask `HRSystem` in
 [app/adapters/hr/interface.py](../app/adapters/hr/interface.py), and the adapter in
 [postgres.py](../app/adapters/hr/postgres.py) does the SQL (T2.4).
@@ -165,7 +170,7 @@ Tools never read these tables themselves. They ask `HRSystem` in
   lines of the original plan.
 - `employees`: the HR record of each worker.
 - `users`: XHR accounts, at most one per employee.
-- `audit_log`: what happened to the accounts. Rows can only be added.
+- `audit_log`: what happened to the accounts, and which tool read HR data. Rows can only be added.
 
 **Time and leave (migration 0005)**
 

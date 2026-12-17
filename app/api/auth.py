@@ -34,10 +34,10 @@ Sessions = Annotated[SessionStore, Depends(get_sessions)]
 
 
 async def require_session(request: Request, sessions: Sessions) -> Session:
-    """Refuse the request with 401 unless it comes with a running session."""
+    """Refuse the request with 401 unless its session is running and passed the PIN check."""
     token = request.cookies.get(COOKIE)
     session = await sessions.find(token) if token else None
-    if session is None:
+    if session is None or not session.pin_verified:
         raise HTTPException(401, "Please log in with your PIN.")
     return session
 
@@ -88,7 +88,7 @@ async def login(
     )
     if old_token := request.cookies.get(COOKIE):
         await sessions.end(old_token)
-    token, session = await sessions.start(employee_id)
+    token, session = await sessions.start(employee_id, pin_verified=True)
     response.set_cookie(
         COOKIE,
         token,

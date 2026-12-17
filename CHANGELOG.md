@@ -22,6 +22,10 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   say "not available yet" and never estimate. They are not connected to the chat yet (T2.5a)
 - The last three HR tools: attendance, shift roster ("tomorrow", "next week" or a date) and EPF/ETF
   balance. A day that is not planned yet is never called free (T2.5b)
+- Access control: a tool answers only about the worker who logged in with a PIN, and every call is in the
+  audit log with the tool name. The API uses its own database role, and PostgreSQL hides the pay and HR
+  rows of everyone else (T2.6, [decision 0011](docs/decisions/0011-access-control.md)).
+  **Change your `.env` before `make up`:** see "Moving an older `.env`" in the [README](README.md)
 
 ## Unreleased - Phase 1: Identity and secure conversation
 

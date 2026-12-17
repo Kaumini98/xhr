@@ -29,7 +29,8 @@ outcome. All writes go through `record` in `app/core/audit.py`.
 - `alembic downgrade` below 0003 deletes the history. Never do that with real data.
 
 **Known limits, to review before a pilot**
-- **Add option B.** Phase 2 may need a normal (not superuser) database user anyway, because
+- **Add option B.** Done in T2.6 ([decision 0011](0011-access-control.md)): the API may only add rows.
+  The original note: Phase 2 may need a normal (not superuser) database user anyway, because
   superusers also ignore row-level security.
 - **`admin` does not say which admin.** That needs the staff accounts.
 - **Rows are never deleted.** Someone must decide how long to keep them.

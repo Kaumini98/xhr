@@ -1,4 +1,4 @@
-"""The audit log (T1.8, decision 0008): who did what with an account, and when.
+"""The audit log (T1.8, decision 0008): who did what with an account or HR data, and when.
 
 Rows can be added but never changed or removed: a trigger in the database refuses it.
 Privacy rule: never pass a phone number, PIN, name or message text to `record`.
@@ -11,7 +11,17 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.models import AuditEntry, Employee
 
-Action = Literal["register", "set_pin", "login", "lockout", "logout", "unlock", "reset_pin"]
+ToolName = Literal[
+    "get_payslip",
+    "explain_deductions",
+    "get_leave_balance",
+    "get_ot_summary",
+    "get_attendance",
+    "get_shift_roster",
+    "get_epf_etf_balance",
+]
+AccountAction = Literal["register", "set_pin", "login", "lockout", "logout", "unlock", "reset_pin"]
+Action = AccountAction | ToolName | Literal["unknown_tool"]
 Actor = Literal["worker", "admin"]
 
 

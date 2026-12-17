@@ -1,7 +1,8 @@
 """The HR tools: each function answers one worker question with data from `HRSystem` (T2.5).
 
 Rules for every tool:
-- `employee_id` comes from the login session, never from a message or the model (T2.6).
+- `employee_id` comes from the login session, never from a message or the model. Only `run_tool`
+  in access.py may call a tool (T2.6).
 - `month` is text like "2026-11". None means this month in Sri Lanka.
 - A day is text like "2026-12-18". "today" and "tomorrow" are days in Sri Lanka too.
 - A tool returns real data or raises a `ToolError`. It never estimates.
@@ -34,23 +35,33 @@ ONE_DAY, ONE_WEEK = timedelta(days=1), timedelta(days=7)
 class ToolError(Exception):
     """A tool cannot answer. The message never contains personal data or what was typed."""
 
+    code: str  # the result in the audit log: small letters and "_" only
+
 
 class InvalidMonth(ToolError):
+    code = "invalid_month"
+
     def __init__(self) -> None:
         super().__init__("The month is not valid. Use YYYY-MM, for example 2026-11")
 
 
 class InvalidDate(ToolError):
+    code = "invalid_date"
+
     def __init__(self) -> None:
         super().__init__("The date is not valid. Use YYYY-MM-DD, for example 2026-12-18")
 
 
 class NotAvailable(ToolError):
+    code = "not_available"
+
     def __init__(self) -> None:
         super().__init__("not available yet")
 
 
 class DataMismatch(ToolError):
+    code = "data_mismatch"
+
     def __init__(self) -> None:
         super().__init__("The deductions do not add up to gross minus net")
 

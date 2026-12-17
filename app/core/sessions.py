@@ -23,6 +23,7 @@ class Session:
     employee_id: str
     expires_at: datetime
     ref: str  # names the session in the logs, without saying whose it is
+    pin_verified: bool = False  # only true after a correct PIN; without it, no HR data (T2.6)
 
 
 def _fingerprint(token: str) -> str:
@@ -48,11 +49,15 @@ class SessionStore:
         self._redis = redis
         self._clock = clock
 
-    async def start(self, employee_id: str) -> tuple[str, Session]:
+    async def start(self, employee_id: str, *, pin_verified: bool) -> tuple[str, Session]:
         """Create a session. Returns the token (for the browser only) and the session."""
         token = secrets.token_urlsafe(32)
-        session = Session(employee_id, self._clock() + SESSION_TIME, _ref(token))
-        value = {"employee_id": employee_id, "expires_at": session.expires_at.isoformat()}
+        session = Session(employee_id, self._clock() + SESSION_TIME, _ref(token), pin_verified)
+        value = {
+            "employee_id": employee_id,
+            "expires_at": session.expires_at.isoformat(),
+            "verified": pin_verified,
+        }
         async with self._redis.pipeline(transaction=True) as pipe:
             # Valkey deletes the keys by itself after 15 minutes.
             pipe.set(_key(token), json.dumps(value), ex=SESSION_TIME)
@@ -68,7 +73,9 @@ class SessionStore:
             return None
         value = json.loads(stored)
         expires_at = datetime.fromisoformat(value["expires_at"])
-        session = Session(value["employee_id"], expires_at, _ref(token))
+        # "is True": a missing or strange value counts as not verified.
+        verified = value.get("verified") is True
+        session = Session(value["employee_id"], expires_at, _ref(token), verified)
         return session if self._clock() < session.expires_at else None
 
     async def add_cost(self, session: Session, cost_lkr: Decimal) -> float:

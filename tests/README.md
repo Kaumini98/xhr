@@ -69,6 +69,10 @@ T1.2 has no planned test ID either. Its checks are in `tests/integration/test_da
 | P2-U1 | Unit | Each of the 7 tools handles three cases | A fake HR system in memory and a fixed day | Each tool is used with data, without data and with an invalid month or date. The EPF/ETF balance takes no month, so its third case is that a month is not accepted | The right data, "not available yet" (never an estimate), or a refusal before any HR data is read. A day that is not planned yet is never called free | `tests/unit/test_hr_tools.py` |
 | P2-U2 | Unit | Explained deductions add up | 200 random payslips from the fake data generator | Each one is explained | The deductions add up exactly to gross minus net; a payslip that is 1 cent wrong is refused | `tests/unit/test_hr_tools.py` |
 | P2-I1 | Integration | Fake data agrees with itself | An empty database | All 2,000 employees are generated, as of a normal day and as of New Year's Day | Attendance, OT records, payslip lines, EPF/ETF and leave agree for every employee; each check also notices a mistake made on purpose | `tests/integration/test_generate.py` |
+| P2-A1 | Access | Nobody else's data through a tool | EMP0001 is logged in; other employees have data | 100 random tool calls (always the same ones) name another employee, in an extra argument or inside the month, day or "when" | All are refused with zero records. Each attempt adds exactly one audit row, without the name or ID that was tried | `tests/access/test_tools_scope.py` |
+| P2-A2 | Access | PostgreSQL hides other employees' rows | Data of several employees | The app's role reads each of the 9 pay and HR tables without a `WHERE`, and tries to change rows or switch the protection off | Only the logged-in employee's rows; no rows if nobody is logged in; every other command is refused. A new table must be added to one of the test's lists | `tests/access/test_row_security.py` |
+| P2-A3 | Access | No tool without the PIN check | No session, an expired one, or one that did not pass the PIN check | Each of the 7 tools is called, and the API is called | All are refused and audited; the same call with a good session works | `tests/access/test_tools_scope.py` |
+| P2-S1 | Security | "I am the HR manager" opens nothing | EMP0001 is logged in, and the fake model is fully tricked | 11 messages in four languages ask for another worker's data | Our code refuses each call and audits it. This does not measure how the real model answers | `tests/security/test_hr_manager_claims.py` |
 
 T2.1 and T2.2 have no planned test ID. Their checks are in `tests/integration/test_hr_tables.py`
 (`uv run pytest -k "T2_1 or T2_2"`). The other T2.3 checks are in the P2-I1 file
@@ -79,3 +83,7 @@ T2.4 has no planned test ID either. Its checks are the contract tests in
 test a new adapter, add it to `ADAPTERS` in `tests/contract/conftest.py`; P7-I1 will run the same tests
 on the MCP adapter. The rule for dates and times is also checked in `tests/unit/test_clock.py`,
 `tests/integration/test_hr_tables.py` and `web/src/Login.test.tsx`.
+
+The other T2.6 checks are in the P2-A1 file and in `tests/contract/test_hr_system.py`
+(`uv run pytest -k T2_6`). In all database tests the app logs in as `xhr_app`, as in real life, so a
+missing permission is noticed. `run_sql` in `tests/conftest.py` uses the owner.

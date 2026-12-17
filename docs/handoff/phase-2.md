@@ -19,3 +19,11 @@ for the replies and are not built yet.
 | The shift plan is not made yet for some days | `get_shift_roster` puts them in `unknown_days`, not in `free_days` | Say that these days are not planned yet. Never call them free |
 | A worker asks for "tomorrow" or "next week" | `get_shift_roster` takes exactly "today", "tomorrow", "next week" or a date, and returns the dates it used | Give the model these words, and show the date in the reply |
 | A worker asks for the EPF or ETF balance | `get_epf_etf_balance` takes no month; `last_month` is the newest month that is counted, or None for only the opening balance | Say until which month the balance is counted |
+
+**Access control (T2.6, [decision 0011](../decisions/0011-access-control.md))**
+
+- Call a tool only with `run_tool` in [app/tools/access.py](../../app/tools/access.py). Never import a function from
+  `app/tools/hr.py` in the chat: that would skip the session check and the audit row.
+- Offer the model only the arguments in `TOOLS`. An extra argument refuses the whole call.
+- `run_tool` raises a `ToolError` with a `code`. Use the code to choose the reply.
+- P2-S1 uses a fake model. Check how the real model answers the same 11 messages in T2.10.
