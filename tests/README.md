@@ -66,6 +66,8 @@ T1.2 has no planned test ID either. Its checks are in `tests/integration/test_da
 
 | ID | Type | Title | Given | When | Then | Automated in |
 | --- | --- | --- | --- | --- | --- | --- |
+| P2-U1 | Unit | Each tool handles three cases (4 of 7 tools so far) | A fake HR system in memory and a fixed day | Each tool is used for a month with data, a month without data and an invalid month | The right data, "not available yet" (never an estimate), or a refusal before any HR data is read | `tests/unit/test_hr_tools.py` |
+| P2-U2 | Unit | Explained deductions add up | 200 random payslips from the fake data generator | Each one is explained | The deductions add up exactly to gross minus net; a payslip that is 1 cent wrong is refused | `tests/unit/test_hr_tools.py` |
 | P2-I1 | Integration | Fake data agrees with itself | An empty database | All 2,000 employees are generated, as of a normal day and as of New Year's Day | Attendance, OT records, payslip lines, EPF/ETF and leave agree for every employee; each check also notices a mistake made on purpose | `tests/integration/test_generate.py` |
 
 T2.1 and T2.2 have no planned test ID. Their checks are in `tests/integration/test_hr_tables.py`

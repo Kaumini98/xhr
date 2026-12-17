@@ -18,6 +18,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   every adapter in the same way. Months that are not published yet stay hidden (T2.4)
 - One rule for dates and times: days are days in Sri Lanka, moments are stored in UTC. The login page
   shows Sri Lankan time on every computer (T2.4, [docs/data-model.md](docs/data-model.md))
+- The first four HR tools: payslip, explained deductions, leave balance and OT summary. Without data they
+  say "not available yet" and never estimate. They are not connected to the chat yet (T2.5a)
 
 ## Unreleased - Phase 1: Identity and secure conversation
 
