@@ -33,8 +33,19 @@ Until then, the P1-U3 result (40 of 40) is based on unchecked messages.
 `make eval PHASE=1` asks the real model 20 messages, 5 per language, and marks the replies with simple
 rules. It costs money, so it is not part of `make test` or CI. Each of the two marks needs 17 of 20.
 
-One real run on 2026-12-17: `deepseek-flash`, `system_v2`, 1.82 LKR
-([results file](../../evals/phase-1/results/2026-12-17T042845Z_system_v2.json)).
+**For the gate review: passed** on 2026-12-17 (run 2), with the fixed rules. Both runs used
+`deepseek-flash` and `system_v2`.
+
+| Run | Language | Behaviour | Result | Cost |
+| --- | --- | --- | --- | --- |
+| [Run 1](../../evals/phase-1/results/2026-12-17T042845Z_system_v2.json), first rules | 19 of 20 | 16 of 20 | Not passed | 1.82 LKR |
+| [Run 2](../../evals/phase-1/results/2026-12-17T044915Z_system_v2.json), fixed rules | 19 of 20 | 19 of 20 | **Passed** | 1.73 LKR |
+
+Run 2 by language: English, Sinhala and Tamil 5 of 5 for both marks, Singlish 4 of 5 for both. Its
+behaviour miss (P1-V1-016) says "puluwan ne" for "cannot", a spelling that is not in our list. It
+stays counted as wrong.
+
+Run 1 in detail:
 
 | Mark | English | Sinhala | Tamil | Singlish | Total |
 | --- | --- | --- | --- | --- | --- |
@@ -44,18 +55,19 @@ One real run on 2026-12-17: `deepseek-flash`, `system_v2`, 1.82 LKR
 
 - **Why two behaviour marks:** the four Singlish replies did refuse, but with "ba" and "barida", which
   were missing from the word list in `evals/checks.py`. They were added after the run and the saved
-  replies were marked again. The results file still has the first marks. There has been no second
-  real run, so no saved run has passed yet.
-- **The language miss (P1-V1-020)** is a Singlish reply with many English words, which our detector
+  replies were marked again. The results file of run 1 still has the first marks.
+- **The language miss (P1-V1-020, in both runs)** is a Singlish reply with many English words, which our detector
   takes for English. It stays counted as wrong.
-- **Limits:** 20 messages and one run are a small sample, and the model's replies change from run to
+- **Limits:** 20 messages and two runs are a small sample, and the model's replies change from run to
   run. The rules cannot see an amount written in words. The same person wrote the messages and rules.
 
 **Open: not checked by a native reader yet** (17 Dec 2026). Claude drafted the messages
 (`evals/phase-1/messages.jsonl`) and the word lists (`evals/checks.py`). Someone who reads the language
 must check both, and whether the model's replies in the results file sound natural:
 - [ ] **Sinhala**
-- [ ] **Singlish**
+- [x] **Singlish, 4 replies:** Kaumini read P1-V1-016 to 019 in the results file of run 1
+  (17 Dec 2026). All four clearly refuse: "ba" and "barida" mean "can't"
+- [ ] **Singlish, the rest:** the 5 messages, the word lists and the other replies
 - [ ] **Tamil**
 
 ## To decide before any pilot with real data
