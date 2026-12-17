@@ -6,7 +6,7 @@ a REST API (FastAPI), which uses PostgreSQL and Valkey.
 Valkey is the open-source version of Redis. It works the same way, so some names still say
 `redis`: the Docker service, `REDIS_URL`, `REDIS_HOST_PORT` and the `/health` answer.
 
-**Today (Phase 1, in progress):** you can register, set a PIN, log in and chat. XHR
+**Today (Phase 1, in review):** you can register, set a PIN, log in and chat. XHR
 remembers the last 10 turns for 30 minutes. There are no HR answers yet.
 
 This project is company confidential. Use synthetic (made-up) data only.
@@ -55,7 +55,7 @@ run `make up` again:
 
 The chat needs a login: first add the fake employees and register (see the next section). Then
 type `hello`. Without an `LLM_API_KEY` in `.env`, XHR repeats your message. With a key, the real
-model answers. It has no XHR rules until T1.9, so it can invent things. Type `help` to see what
+model answers. It follows XHR's rules (`app/prompts/`), but it can still make mistakes. Type `help` to see what
 XHR can do, or `reset` to make it forget the conversation.
 
 `make down` stops everything and keeps the database data.
