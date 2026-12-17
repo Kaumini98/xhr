@@ -2,6 +2,16 @@
 
 Important changes to XHR, newest first. Task IDs are in brackets.
 
+## Unreleased - Phase 2: HR self-service tools
+
+### Added
+- Data model with a diagram of all tables, and which tables answer which worker question
+  (T2.1, [docs/data-model.md](docs/data-model.md),
+  [decision 0010](docs/decisions/0010-pay-rules-and-fake-data.md))
+- Database tables for shifts, roster, attendance, leave, OT, payroll, payslips, EPF/ETF and
+  EPF opening balances. The database refuses wrong OT, EPF and ETF amounts. The tables are still
+  empty (T2.2)
+
 ## Unreleased - Phase 1: Identity and secure conversation
 
 ### Added
