@@ -17,9 +17,10 @@ from app.core.language import (
     chosen_language,
     reply_language,
 )
-from app.core.llm import ChatModel, LLMError
+from app.core.llm import ChatModel, LLMError, LLMReply
 from app.core.memory import ConversationMemory
 from app.core.prompts import SYSTEM_PROMPT
+from app.core.sessions import Session, SessionStore
 
 logger = logging.getLogger("app.chat")
 
@@ -43,14 +44,24 @@ async def _language_command(
     return replies.LANGUAGE_SET[choice] if choice else replies.LANGUAGE_AUTO[now]
 
 
+async def _log_cost(sessions: SessionStore, session: Session, reply: LLMReply) -> None:
+    """Log what this session has cost until now, so its last line has the total."""
+    total = "unknown"
+    if reply.cost_lkr is not None:
+        total = f"{await sessions.add_cost(session, reply.cost_lkr):.4f}"
+    logger.info("chat cost session=%s session_cost_lkr=%s", session.ref, total)
+
+
 async def answer(
     engine: AsyncEngine,
     model: ChatModel,
     memory: ConversationMemory,
-    employee_id: str,
+    sessions: SessionStore,
+    session: Session,
     message: str,
 ) -> str:
-    """Reply to a logged-in worker. `employee_id` must come from their session."""
+    """Reply to the worker who is logged in with `session`."""
+    employee_id = session.employee_id
     history = await memory.history(employee_id)
     chosen = await chosen_language(engine, employee_id)
     # A command is the whole message, so "how do I reset my PIN?" still goes to the model.
@@ -74,7 +85,9 @@ async def answer(
     prompt = SYSTEM_PROMPT.in_language(replies.NAMES[language])
     try:
         messages = [*history, {"role": "user", "content": message}]
-        reply = (await model.chat(messages, prompt=prompt)).content
+        result = await model.chat(messages, prompt=prompt)
+        await _log_cost(sessions, session, result)  # an empty reply costs money too
+        reply = result.content
         if not reply.strip():
             raise LLMError("empty_reply")
     except LLMError as error:

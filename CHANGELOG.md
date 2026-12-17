@@ -28,8 +28,11 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   (T1.5, [decision 0009](docs/decisions/0009-languages.md))
 - `make eval PHASE=1`: asks the real model 20 test messages and marks the replies. It costs money
   and never runs in `make test` or CI (T1.10)
+- The log shows what each login session has cost until now, in LKR (`session_cost_lkr`), without
+  saying whose session it is (T1.1)
 
 ### Changed
+- CI names the test report after the newest phase in the test IDs, instead of always "Phase 0"
 - `.env.example` has a planning rate of 335 LKR for one USD, so the logs can show the cost in LKR
   (T1.1, [decision 0004](docs/decisions/0004-deepseek-for-development.md))
 - The fake company is now called "ABC Company (Pvt) Ltd", as in the system prompt (T1.9)
