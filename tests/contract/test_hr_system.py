@@ -1,0 +1,153 @@
+"""T2.4: what every HRSystem adapter must do. The MCP adapter (P7-I1) must pass this unchanged.
+
+Uses only the interface: no SQL and no adapter names here. The data is in conftest.py.
+"""
+
+from datetime import date, datetime, time, timedelta, timezone
+from decimal import Decimal
+
+from app.adapters.hr.interface import (
+    AttendanceDay,
+    EpfEtfBalance,
+    LeaveBalance,
+    OTSummary,
+    Payslip,
+    PayslipLine,
+    RosterDay,
+)
+from tests.contract.conftest import Ask
+
+AS_OF = date(2026, 12, 17)
+TOMORROW = AS_OF + timedelta(days=1)
+OCTOBER, NOVEMBER, DECEMBER = date(2026, 10, 1), date(2026, 11, 1), date(2026, 12, 1)
+SRI_LANKA = timezone(timedelta(hours=5, minutes=30))
+
+NOVEMBER_PAYSLIP = Payslip(
+    month=NOVEMBER,
+    gross=Decimal("30808.03"),
+    total_deductions=Decimal("4401.60"),
+    net=Decimal("26406.43"),
+    lines=(
+        PayslipLine("basic", "earning", Decimal("30020")),
+        PayslipLine("overtime", "earning", Decimal("788.03")),
+        PayslipLine("advance", "deduction", Decimal("2000")),
+        PayslipLine("epf_employee", "deduction", Decimal("2401.60")),
+    ),
+)
+
+
+def test_T2_4_payslip_has_totals_and_lines_in_order(ask: Ask) -> None:
+    assert ask(lambda hr: hr.get_payslip("EMP0001", NOVEMBER)) == NOVEMBER_PAYSLIP
+    # Any day of the month means that month.
+    assert ask(lambda hr: hr.get_payslip("EMP0001", date(2026, 11, 30))) == NOVEMBER_PAYSLIP
+
+
+def test_T2_4_payslip_is_none_if_not_published_or_missing(ask: Ask) -> None:
+    assert ask(lambda hr: hr.get_payslip("EMP0001", AS_OF)) is None  # exists, not published
+    assert ask(lambda hr: hr.get_payslip("EMP0001", date(2026, 9, 1))) is None
+
+
+def test_T2_4_leave_balances(ask: Ask) -> None:
+    balances = ask(lambda hr: hr.get_leave_balances("EMP0001", AS_OF.year))
+
+    assert balances == [
+        LeaveBalance("annual", 14, 14),
+        LeaveBalance("casual", 7, 0),
+        LeaveBalance("sick", 7, 1),
+    ]
+    assert [balance.days_left for balance in balances] == [0, 7, 6]
+    assert ask(lambda hr: hr.get_leave_balances("EMP0001", 2025)) == []
+
+
+def test_T2_4_ot_summary_counts_one_whole_month(ask: Ask) -> None:
+    def summary(month: date) -> OTSummary:
+        return ask(lambda hr: hr.get_ot_summary("EMP0001", month))
+
+    # OT on 31 October is not in November, and OT on 30 November is.
+    assert summary(OCTOBER) == OTSummary(OCTOBER, Decimal("4"), Decimal("900.60"))
+    november = OTSummary(NOVEMBER, Decimal("3.5"), Decimal("788.03"))
+    assert summary(NOVEMBER) == november
+    assert summary(date(2026, 11, 30)) == november
+    assert summary(AS_OF) == OTSummary(DECEMBER, Decimal(0), Decimal(0))
+
+
+def test_T2_4_attendance_includes_first_and_last_day(ask: Ask) -> None:
+    def at(day: int, hour: int, minute: int) -> datetime:
+        return datetime(2026, 12, day, hour, minute, tzinfo=SRI_LANKA)
+
+    monday = date(2026, 12, 14)
+    days = ask(lambda hr: hr.get_attendance("EMP0001", monday, AS_OF))
+
+    assert days == [
+        AttendanceDay(monday, "absent", None, None, None),
+        AttendanceDay(date(2026, 12, 15), "leave", "sick", None, None),
+        AttendanceDay(date(2026, 12, 16), "present", None, at(16, 5, 55), at(16, 14, 5)),
+        AttendanceDay(AS_OF, "present", None, at(17, 5, 58), None),  # still at work
+    ]
+    assert ask(lambda hr: hr.get_attendance("EMP0001", monday, monday)) == days[:1]
+    assert ask(lambda hr: hr.get_attendance("EMP0001", TOMORROW, TOMORROW)) == []
+
+
+def test_T2_4_shift_roster_shows_the_plan(ask: Ask) -> None:
+    night = ("Night", time(22), time(6))  # ends the next morning
+
+    tomorrow = ask(lambda hr: hr.get_shift_roster("EMP0001", TOMORROW, TOMORROW))
+    assert tomorrow == [RosterDay(TOMORROW, *night)]
+
+    # Sunday the 20th has no shift, so it is not in the list.
+    assert ask(lambda hr: hr.get_shift_roster("EMP0001", TOMORROW, date(2026, 12, 21))) == [
+        RosterDay(TOMORROW, *night),
+        RosterDay(date(2026, 12, 19), *night),
+        RosterDay(date(2026, 12, 21), "Morning", time(6), time(14)),
+    ]
+
+
+def test_T2_4_epf_etf_balance_is_opening_plus_published_months(ask: Ask) -> None:
+    # EPF 100,000 + 2 x (2,401.60 + 3,602.40). ETF 15,000 + 2 x 900.60. December is not published.
+    assert ask(lambda hr: hr.get_epf_etf_balance("EMP0001")) == EpfEtfBalance(
+        epf=Decimal("112008.00"), etf=Decimal("16801.20"), last_month=NOVEMBER
+    )
+    # A new employee without any payroll month.
+    new = ask(lambda hr: hr.get_epf_etf_balance("EMP0003"))
+    assert new == EpfEtfBalance(Decimal(0), Decimal(0), None)
+
+
+def test_T2_4_another_employee_gets_only_their_own_data(ask: Ask) -> None:
+    year_start, year_end = date(2026, 1, 1), date(2026, 12, 31)
+
+    payslip = ask(lambda hr: hr.get_payslip("EMP0002", NOVEMBER))
+    assert (payslip.gross, payslip.net, len(payslip.lines)) == (41200, 38000, 3)
+    assert ask(lambda hr: hr.get_payslip("EMP0002", OCTOBER)) is None  # only EMP0001 has one
+    leave = ask(lambda hr: hr.get_leave_balances("EMP0002", 2026))
+    assert leave == [LeaveBalance("annual", 14, 3)]
+    ot = ask(lambda hr: hr.get_ot_summary("EMP0002", NOVEMBER))
+    assert (ot.hours, ot.amount) == (4, 1200)
+    attendance = ask(lambda hr: hr.get_attendance("EMP0002", year_start, year_end))
+    assert [day.work_date for day in attendance] == [date(2026, 11, 2), date(2026, 12, 15)]
+    roster = ask(lambda hr: hr.get_shift_roster("EMP0002", year_start, year_end))
+    assert roster == [RosterDay(TOMORROW, "Morning", time(6), time(14))]
+    balance = ask(lambda hr: hr.get_epf_etf_balance("EMP0002"))
+    assert (balance.epf, balance.etf) == (58000, 8200)
+
+
+def test_T2_4_unknown_employee_gets_nothing(ask: Ask) -> None:
+    nobody = "EMP9999"
+
+    assert ask(lambda hr: hr.get_payslip(nobody, NOVEMBER)) is None
+    assert ask(lambda hr: hr.get_leave_balances(nobody, 2026)) == []
+    assert ask(lambda hr: hr.get_ot_summary(nobody, NOVEMBER)).hours == 0
+    assert ask(lambda hr: hr.get_attendance(nobody, NOVEMBER, AS_OF)) == []
+    assert ask(lambda hr: hr.get_shift_roster(nobody, AS_OF, TOMORROW)) == []
+    assert ask(lambda hr: hr.get_epf_etf_balance(nobody)) is None
+
+
+def test_T2_4_amounts_are_exact_and_never_printed(ask: Ask) -> None:
+    payslip = ask(lambda hr: hr.get_payslip("EMP0001", NOVEMBER))
+    ot = ask(lambda hr: hr.get_ot_summary("EMP0001", NOVEMBER))
+    balance = ask(lambda hr: hr.get_epf_etf_balance("EMP0001"))
+
+    amounts = [payslip.gross, payslip.total_deductions, payslip.net, ot.amount]
+    amounts += [balance.epf, balance.etf, *(line.amount for line in payslip.lines)]
+    assert {type(number) for number in [*amounts, ot.hours]} == {Decimal}
+    printed = repr([payslip, ot, balance])
+    assert not [amount for amount in amounts if str(amount) in printed]
