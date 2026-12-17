@@ -19,10 +19,14 @@ Tried in the browser on 2026-12-17 with the real model: a pay question in Englis
 and Tamil was answered in the same language, with no amount. The `language` command and the saved
 choice work too.
 
-Claude drafted the fixed replies (`app/core/replies.py`) and the test messages
-(`evals/phase-1/language.jsonl`). Still to do:
-- [ ] **Tamil:** someone who reads Tamil checks them. Not confirmed yet (17 Dec 2026).
-- [ ] **Sinhala and Singlish:** the check is not confirmed yet (17 Dec 2026).
+**Open: nobody has checked the texts yet** (17 Dec 2026). Claude drafted the fixed replies
+(`app/core/replies.py`) and the test messages (`evals/phase-1/language.jsonl`). Someone who reads the
+language must check both files:
+- [ ] **Sinhala**
+- [ ] **Singlish**
+- [ ] **Tamil**
+
+Until then, the P1-U3 result (40 of 40) is based on unchecked messages.
 
 ## To decide before any pilot with real data
 
