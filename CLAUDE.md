@@ -17,7 +17,7 @@ I am a beginner programmer. Explain what you do in simple words, and explain new
 ## Agreements with my senior (2026-12-16; details at the top of web-change-plan.md)
 - 3 weeks: week 1 = Phases 1-2, week 2 = Phases 3-4, week 3 = Phases 5-7 + handover.
 - One PR per phase, one gate review per week, eval sets of 20 items, one user test at the end. All automatic tests and privacy checks stay.
-- English only: no Sinhala, Tamil or Singlish. T1.5 is removed.
+- Four languages: Sinhala, Tamil, English and Singlish (T1.5, decision 0009, 2026-12-17). Replies match the worker; web pages stay in English.
 - PIN after registration. Lookup shows name, company and section only (one company, several sections).
 - Phone must match HR records and not be already used. Staff accounts are created by an admin.
 

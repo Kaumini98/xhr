@@ -4,8 +4,9 @@ Dec 12, 2026 · kaumini · updated Dec 17, 2026
 ## Agreements with the senior (recorded 2026-12-16)
 
 This section wins over everything below it, and over Phases.pdf and Plan.pdf.
-Exception: the items marked **developer decision** were decided by Kaumini (developer), 17 Dec 2026,
-to be reviewed by the senior at the gate.
+On 17 Dec 2026 the senior brought back language handling, reported by Kaumini. "Four languages" below
+replaces the "English only" agreement of 16 Dec
+([decision 0009](../decisions/0009-languages.md)).
 
 **Schedule: the whole project in 3 weeks**
 
@@ -22,13 +23,14 @@ The "days" and "Est." figures below are the original estimates, kept for referen
 - One gate review per week, instead of one per phase.
 - Eval sets have 20 items each. Pass marks stay as percentages.
 - One user test, at the end. It replaces the separate user tests in Phases 4, 5 and 7.
-- All automatic tests and privacy checks stay, except the language tests listed next.
+- All automatic tests and privacy checks stay.
 
-**English only**
-- No Sinhala, Tamil or Singlish. T1.5 (language detection) is removed.
-- **Developer decision:** P1-U3 (language detector) is dropped with T1.5.
-- **Developer decision:** T1.10 and P1-V1 become 20 English messages that check XHR stays on
-  topic and never invents pay data. Pass mark: 17 of 20.
+**Four languages**
+- XHR replies in Sinhala, Tamil, English or Singlish, to match the worker. T1.5 is back.
+- P1-U3 is back: the detector is right on at least 36 of 40 labelled messages (90%), 10 per language.
+- T1.10 and P1-V1 use 20 messages, 5 per language. Pass marks: the reply is in the right language in
+  at least 17 of 20, and XHR stays on topic and invents no pay data in at least 17 of 20.
+- The web pages stay in English. Voice stays removed.
 
 **Registration and access**
 - The worker sets a PIN after registration (T1.4 as planned).
@@ -149,7 +151,7 @@ Browser test: typing "hello" shows the echo in under 3 seconds (Playwright)
 Gate G0: "hello" from the browser is echoed; make up starts API, web, Postgres and Redis on a clean machine; CI green.
 Decisions to record: remove the WhatsApp channel (scope change); React + Vite for the web app; API versioning under /api/v1.
 Phase 1: Identity and secure conversation (7 days)
-Goal: a worker registers with Employee ID and phone number, chats in the web app in English, is remembered, and every action is audited. T1.5 is removed.
+Goal: a worker registers with Employee ID and phone number, chats in the web app in Sinhala, Tamil, English or Singlish, is remembered, and every action is audited.
 ID
 Task
 Est.
@@ -173,7 +175,7 @@ PIN kept (agreed 2026-12-16)
 T1.5
 Language handling for text
 —
-Removed (English only)
+Back (decided 2026-12-17)
 4 / 10
 ID Task Est. Change
 T1.6
@@ -193,10 +195,10 @@ System prompt v1 with version number
 0.5
 Unchanged
 T1.10
-Eval set v1: 20 English messages; XHR stays on topic and never invents pay data
+Eval set v1: 20 messages, 5 per language; XHR replies in the right language, stays on topic and never invents pay data
 0.75
 Changed
-Tests: P1-U1, P1-U2, P1-U4, P1-I4, P1-P1 and P1-E1 stay as written. P1-U3 is dropped.
+Tests: P1-U1, P1-U2, P1-U4, P1-I4, P1-P1 and P1-E1 stay as written. P1-U3 uses 40 labelled messages instead of 60.
 Changed and new:
 ID
 Type
@@ -224,7 +226,7 @@ Access
 The lookup endpoint returns only name, company and section, and is rate-limited
 P1-V1
 LLM eval
-XHR stays on topic and never invents pay data in at least 17 of 20 English messages
+Of 20 messages, 5 per language: the right reply language in at least 17, and on topic with no invented pay data in at least 17
 Decisions to record: registration rules and error messages; how to handle one phone shared by two workers (now blocked by the unique phone rule).
 5 / 10
 Phases 2 to 6
