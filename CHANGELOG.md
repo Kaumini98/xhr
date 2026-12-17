@@ -20,6 +20,8 @@ Important changes to XHR, newest first. Task IDs are in brackets.
   shows Sri Lankan time on every computer (T2.4, [docs/data-model.md](docs/data-model.md))
 - The first four HR tools: payslip, explained deductions, leave balance and OT summary. Without data they
   say "not available yet" and never estimate. They are not connected to the chat yet (T2.5a)
+- The last three HR tools: attendance, shift roster ("tomorrow", "next week" or a date) and EPF/ETF
+  balance. A day that is not planned yet is never called free (T2.5b)
 
 ## Unreleased - Phase 1: Identity and secure conversation
 

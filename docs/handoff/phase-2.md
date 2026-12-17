@@ -7,10 +7,15 @@ Only notes for now. The full handoff follows
 
 ## Notes for T2.7 (connecting the tools to the chat)
 
-Found while building the first four tools in [app/tools/hr.py](../../app/tools/hr.py) (T2.5a). These are ideas
+Found while building the seven tools in [app/tools/hr.py](../../app/tools/hr.py) (T2.5a and T2.5b). These are ideas
 for the replies and are not built yet.
 
 | Situation | What the tool does today | Idea for the reply |
 | --- | --- | --- |
 | A worker asks for "my payslip" without a month | No month means this month. Its payslip is normally not published yet, so `get_payslip` and `explain_deductions` raise `NotAvailable` | Say that this month is not available yet, and offer last month's payslip |
 | A worker asks for this month's OT | `get_ot_summary` returns the total until now, but nothing in the result marks it as unfinished | Say "so far", so that the worker does not take it for the final amount |
+| A worker asks for this month's attendance | `get_attendance` returns the days until now, but nothing in the result marks the month as unfinished | Say "so far" |
+| A worker asks about attendance on a Sunday or another day without a record | `get_attendance` raises `NotAvailable`, also for a day in the past | Say that there is no record for that day. Do not say "absent" |
+| The shift plan is not made yet for some days | `get_shift_roster` puts them in `unknown_days`, not in `free_days` | Say that these days are not planned yet. Never call them free |
+| A worker asks for "tomorrow" or "next week" | `get_shift_roster` takes exactly "today", "tomorrow", "next week" or a date, and returns the dates it used | Give the model these words, and show the date in the reply |
+| A worker asks for the EPF or ETF balance | `get_epf_etf_balance` takes no month; `last_month` is the newest month that is counted, or None for only the opening balance | Say until which month the balance is counted |

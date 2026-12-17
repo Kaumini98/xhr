@@ -3,6 +3,7 @@
 Rules for every tool:
 - `employee_id` comes from the login session, never from a message or the model (T2.6).
 - `month` is text like "2026-11". None means this month in Sri Lanka.
+- A day is text like "2026-12-18". "today" and "tomorrow" are days in Sri Lanka too.
 - A tool returns real data or raises a `ToolError`. It never estimates.
 - Never log names or amounts.
 """
@@ -12,11 +13,22 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from app.adapters.hr.interface import HRSystem, LeaveBalance, OTSummary, Payslip
+from app.adapters.hr.interface import (
+    AttendanceDay,
+    EpfEtfBalance,
+    HRSystem,
+    LeaveBalance,
+    OTSummary,
+    Payslip,
+    RosterDay,
+)
 from app.core.clock import Clock, today
 
 # Only the years 2000 to 2099. [0-9] and not \d, which also accepts digits of other scripts.
 MONTH = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
+DAY = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}")
+
+ONE_DAY, ONE_WEEK = timedelta(days=1), timedelta(days=7)
 
 
 class ToolError(Exception):
@@ -26,6 +38,11 @@ class ToolError(Exception):
 class InvalidMonth(ToolError):
     def __init__(self) -> None:
         super().__init__("The month is not valid. Use YYYY-MM, for example 2026-11")
+
+
+class InvalidDate(ToolError):
+    def __init__(self) -> None:
+        super().__init__("The date is not valid. Use YYYY-MM-DD, for example 2026-12-18")
 
 
 class NotAvailable(ToolError):
@@ -66,6 +83,17 @@ class DeductionsExplained:
     deductions: tuple[Deduction, ...]
 
 
+@dataclass(frozen=True)
+class Roster:
+    """The plan from first_day to last_day. Every day is in exactly one of the three lists."""
+
+    first_day: date
+    last_day: date
+    shifts: tuple[RosterDay, ...]
+    free_days: tuple[date, ...]  # no shift, and the plan goes on after it
+    unknown_days: tuple[date, ...]  # perhaps not planned yet: never call these days free
+
+
 def _first_day(month: str | None, clock: Clock) -> date:
     """Turn "2026-11" into 1 November 2026, and None into the first day of this month."""
     if month is None:
@@ -74,6 +102,37 @@ def _first_day(month: str | None, clock: Clock) -> date:
     if match is None:
         raise InvalidMonth
     return date(int(match[1]), int(match[2]), 1)
+
+
+def _last_day(first_day: date) -> date:
+    """The last day of the month that starts on `first_day`."""
+    return (first_day + timedelta(days=31)).replace(day=1) - ONE_DAY
+
+
+def _day(text: str) -> date:
+    """Turn "2026-12-18" into a date. A day that does not exist is refused, e.g. 30 February."""
+    # The pattern is needed: fromisoformat alone also accepts "20261218" and week numbers.
+    if DAY.fullmatch(text) is None:
+        raise InvalidDate
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise InvalidDate from None
+
+
+def _roster_days(when: str | None, clock: Clock) -> tuple[date, date]:
+    """The first and the last day that `when` means."""
+    now = today(clock)
+    if when == "next week":  # the next Monday to Sunday
+        monday = now + timedelta(days=7 - now.weekday())
+        return monday, monday + timedelta(days=6)
+    if when is None or when == "today":
+        day = now
+    elif when == "tomorrow":
+        day = now + ONE_DAY
+    else:
+        day = _day(when)
+    return day, day
 
 
 async def get_payslip(
@@ -120,8 +179,61 @@ async def get_ot_summary(
     summary = await hr.get_ot_summary(employee_id, first_day)
     if summary.hours == 0:
         # 0 can mean "no OT" or "no data". Only attendance in that month proves "no OT".
-        next_month = (first_day + timedelta(days=31)).replace(day=1)
-        last_day = next_month - timedelta(days=1)
-        if not await hr.get_attendance(employee_id, first_day, last_day):
+        if not await hr.get_attendance(employee_id, first_day, _last_day(first_day)):
             raise NotAvailable
     return summary
+
+
+async def get_attendance(
+    hr: HRSystem,
+    clock: Clock,
+    employee_id: str,
+    month: str | None = None,
+    day: str | None = None,
+) -> list[AttendanceDay]:
+    """What really happened in one month, or on one day. If both are given, `day` is used."""
+    if day is not None:
+        first_day = last_day = _day(day)
+    else:
+        first_day = _first_day(month, clock)
+        last_day = _last_day(first_day)
+    days = await hr.get_attendance(employee_id, first_day, last_day)
+    if not days:
+        raise NotAvailable
+    return days
+
+
+async def get_shift_roster(
+    hr: HRSystem, clock: Clock, employee_id: str, when: str | None = None
+) -> Roster:
+    """The planned shifts. `when`: "today" (or None), "tomorrow", "next week" or a date."""
+    first_day, last_day = _roster_days(when, clock)
+    # A day without a shift can mean "free" or "not planned yet". Only planned shifts before and
+    # after that day prove "free", so a week on both sides is read too.
+    nearby = await hr.get_shift_roster(employee_id, first_day - ONE_WEEK, last_day + ONE_WEEK)
+    planned = [shift.work_date for shift in nearby]
+
+    free: list[date] = []
+    unknown: list[date] = []
+    for number in range((last_day - first_day).days + 1):
+        day = first_day + timedelta(days=number)
+        if day in planned:
+            continue
+        is_free = any(other < day for other in planned) and any(other > day for other in planned)
+        (free if is_free else unknown).append(day)
+
+    shifts = tuple(shift for shift in nearby if first_day <= shift.work_date <= last_day)
+    if not shifts and not free:
+        raise NotAvailable
+    return Roster(first_day, last_day, shifts, tuple(free), tuple(unknown))
+
+
+async def get_epf_etf_balance(hr: HRSystem, clock: Clock, employee_id: str) -> EpfEtfBalance:
+    """Opening balance plus all published months, as it is now (decision 0010).
+
+    It takes no month. `clock` is not used: it is here so that all tools are called the same way.
+    """
+    balance = await hr.get_epf_etf_balance(employee_id)
+    if balance is None:
+        raise NotAvailable
+    return balance
