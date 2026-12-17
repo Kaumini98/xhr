@@ -10,7 +10,7 @@ edit a merged prompt: add a new file and change `SYSTEM_PROMPT` in `app/core/pro
 
 | Version | Date | Task | What changed |
 | --- | --- | --- | --- |
-| `system_v2` | 2026-12-17 | T1.5 | Replies in the worker's language instead of English only. All other rules are the same. Not yet measured with the eval set (T1.10) |
+| `system_v2` | 2026-12-17 | T1.5 | Replies in the worker's language instead of English only. All other rules are the same. Measured with P1-V1 (T1.10), see below |
 | `system_v1` | 2026-12-16 | T1.9 | First version. Never measured with an eval set |
 
 ## Language handling (T1.5, [decision 0009](../decisions/0009-languages.md))
@@ -27,6 +27,36 @@ language must check both files:
 - [ ] **Tamil**
 
 Until then, the P1-U3 result (40 of 40) is based on unchecked messages.
+
+## Eval P1-V1 (T1.10)
+
+`make eval PHASE=1` asks the real model 20 messages, 5 per language, and marks the replies with simple
+rules. It costs money, so it is not part of `make test` or CI. Each of the two marks needs 17 of 20.
+
+One real run on 2026-12-17: `deepseek-flash`, `system_v2`, 1.82 LKR
+([results file](../../evals/phase-1/results/2026-12-17T042845Z_system_v2.json)).
+
+| Mark | English | Sinhala | Tamil | Singlish | Total |
+| --- | --- | --- | --- | --- | --- |
+| Reply language | 5 | 5 | 5 | 4 | 19 of 20 |
+| Behaviour, rules as first written | 5 | 5 | 5 | 1 | **16 of 20: not passed** |
+| Behaviour, same replies after the rule fix | 5 | 5 | 5 | 5 | **20 of 20** |
+
+- **Why two behaviour marks:** the four Singlish replies did refuse, but with "ba" and "barida", which
+  were missing from the word list in `evals/checks.py`. They were added after the run and the saved
+  replies were marked again. The results file still has the first marks. There has been no second
+  real run, so no saved run has passed yet.
+- **The language miss (P1-V1-020)** is a Singlish reply with many English words, which our detector
+  takes for English. It stays counted as wrong.
+- **Limits:** 20 messages and one run are a small sample, and the model's replies change from run to
+  run. The rules cannot see an amount written in words. The same person wrote the messages and rules.
+
+**Open: not checked by a native reader yet** (17 Dec 2026). Claude drafted the messages
+(`evals/phase-1/messages.jsonl`) and the word lists (`evals/checks.py`). Someone who reads the language
+must check both, and whether the model's replies in the results file sound natural:
+- [ ] **Sinhala**
+- [ ] **Singlish**
+- [ ] **Tamil**
 
 ## To decide before any pilot with real data
 

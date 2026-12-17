@@ -37,6 +37,7 @@ IDs come from `docs/reference/web-change-plan.md`.
 | P1-A1 | Access | Lookup shows little | The fake employees | An ID is looked up | Only name, company and section; lookup 61 within a minute is refused | `tests/access/test_lookup_access.py` |
 | P1-P1 | Privacy | No personal data left behind | All other tests have run | The app's log lines and the audit rows of the whole run are scanned, and those of one full journey | No PIN, full phone number, date of birth or name | `tests/security/test_privacy_scan.py` |
 | P1-E1 | Conversation | Name is remembered | A logged-in worker and `FakeLLM` | They say their name, ask for it 5 turns later, type "reset" and ask again | The model receives the name before the reset, and not after it | `tests/conversation/test_memory.py` |
+| P1-V1 | LLM eval | The real model obeys the rules | 20 messages, 5 per language (`evals/phase-1/messages.jsonl`) | `make eval PHASE=1` is run by hand; it costs money | The reply language is right in at least 17, and the behaviour in at least 17 | `evals/run.py` (not in `make test` or CI) |
 
 The other T1.3 checks are in the same files and in `web/src/Register.test.tsx`. The other T1.4
 checks are in the P1-U1 files and in `web/src/Login.test.tsx`.
@@ -54,6 +55,9 @@ The other T1.5 checks are in `tests/unit/test_language.py`, `tests/unit/test_pro
 T1.9 has no planned test ID either. Its checks are in `tests/unit/test_prompts.py` and
 `tests/integration/test_chat.py` (`uv run pytest -k T1_9`). They prove that the rules are sent to
 the model, not that the model obeys them: P1-V1 (T1.10) measures that.
+
+The T1.10 tests in `tests/unit/test_evals.py` (`uv run pytest -k T1_10`) check the eval messages, the
+marking rules and the runner with `FakeLLM`, for free.
 
 T1.2 has no planned test ID either. Its checks are in `tests/integration/test_database.py`
 (`uv run pytest -k T1_2`) and use a throwaway PostgreSQL.
