@@ -70,6 +70,14 @@ class LLMReply:
     usage: Usage = Usage()
     cost_lkr: Decimal | None = None  # None = unknown
 
+    def as_message(self) -> Message:
+        """This reply as the model's own message, to send back with the tool results."""
+        calls = [
+            {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
+            for c in self.tool_calls
+        ]
+        return {"role": "assistant", "content": self.content, "tool_calls": calls}
+
 
 class ChatModel(Protocol):
     """What the rest of the app needs. Both LLMClient and FakeLLM fit this shape."""
@@ -199,13 +207,14 @@ class LLMClient:
     ) -> None:
         logger.info(
             "llm ok prompt_version=%s provider=%s model=%s input_tokens=%d cached_tokens=%d "
-            "output_tokens=%d attempts=%d ms=%.0f cost_lkr=%s",
+            "output_tokens=%d tool_calls=%d attempts=%d ms=%.0f cost_lkr=%s",
             prompt.version,
             self._settings.llm_provider,
             self._settings.llm_model,
             reply.usage.input_tokens,
             reply.usage.cached_input_tokens,
             reply.usage.output_tokens,
+            len(reply.tool_calls),
             attempt,
             (time.perf_counter() - started) * 1000,
             "unknown" if reply.cost_lkr is None else f"{reply.cost_lkr:.4f}",

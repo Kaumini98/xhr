@@ -44,6 +44,6 @@ async def chat(body: ChatRequest, request: Request, session: VerifiedSession) ->
     """Answer a logged-in worker. Never log the message: it can be personal."""
     state = request.app.state
     reply = await answer(
-        state.engine, state.model, state.memory, state.sessions, session, body.message
+        state.engine, state.clock, state.model, state.memory, state.sessions, session, body.message
     )
     return ChatReply(reply=reply)

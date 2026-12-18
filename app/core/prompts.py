@@ -5,6 +5,7 @@ version in the logs, so never edit a merged prompt: add system_v3.md and change 
 """
 
 from dataclasses import dataclass, field, replace
+from datetime import date
 from pathlib import Path
 
 PROMPT_FOLDER = Path(__file__).parents[1] / "prompts"
@@ -20,6 +21,10 @@ class SystemPrompt:
         """The same prompt and version, with "{language}" filled in."""
         return replace(self, text=self.text.replace("{language}", language))
 
+    def on_day(self, day: date) -> "SystemPrompt":
+        """The same prompt and version, with "{today}" filled in, e.g. "2026-12-18 (Friday)"."""
+        return replace(self, text=self.text.replace("{today}", f"{day:%Y-%m-%d (%A)}"))
+
 
 def load_prompt(version: str, folder: Path = PROMPT_FOLDER) -> SystemPrompt:
     """Read <version>.md. Raises if the file is missing or empty."""
@@ -30,4 +35,4 @@ def load_prompt(version: str, folder: Path = PROMPT_FOLDER) -> SystemPrompt:
 
 
 # Read once, when the API starts: without its rules XHR must not start.
-SYSTEM_PROMPT = load_prompt("system_v2")
+SYSTEM_PROMPT = load_prompt("system_v3")

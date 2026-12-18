@@ -1,0 +1,170 @@
+"""T2.7: the chat uses the HR tools, only through run_tool. P2-I2: at most 5 steps.
+
+The model is FakeLLM; the HR data is ROWS from the contract tests. Today is AS_OF.
+"""
+
+import json
+import logging
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core import replies
+from app.core.config import Settings
+from app.core.llm import FakeLLM, LLMReply, ToolCall
+from app.core.tool_loop import MAX_STEPS
+from app.tools.access import TOOL_SPECS, TOOLS
+from tests.conftest import FakeClock, add_account, log_in, run_sql, use_fake_llm
+from tests.contract.conftest import ROWS
+
+URL = "/api/v1/chat"
+# Friday 18 December 2026, 09:30 in Sri Lanka. November is published, December is not.
+AS_OF = datetime(2026, 12, 18, 4, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def hr_chat(seeded_client: TestClient, db: Settings, clock: FakeClock) -> TestClient:
+    """EMP0001 is logged in on AS_OF, and the HR tables have the known data."""
+    for row in ROWS:
+        run_sql(db, f"INSERT INTO {row}")
+    clock.now = AS_OF
+    add_account(seeded_client)
+    log_in(seeded_client)
+    return seeded_client
+
+
+def asks(name: str, arguments: Any, number: int = 1) -> LLMReply:
+    """A model reply that asks for one tool. `arguments` is a dict, or raw text."""
+    text = arguments if isinstance(arguments, str) else json.dumps(arguments)
+    return LLMReply("", (ToolCall(f"call{number}", name, text),))
+
+
+def tool_messages(fake: FakeLLM, call: int) -> list[dict[str, Any]]:
+    """The tool results that the model saw in its call number `call` (0 is the first)."""
+    return [message for message in fake.calls[call][0] if message["role"] == "tool"]
+
+
+ACCOUNT_ACTIONS = "('register', 'set_pin', 'login')"
+
+
+def audit(db: Settings) -> list[Any]:
+    """The audit rows of tool calls (registration and login are left out)."""
+    sql = "SELECT employee_id, action, outcome FROM audit_log"
+    return run_sql(db, f"{sql} WHERE action NOT IN {ACCOUNT_ACTIONS} ORDER BY id")
+
+
+def test_P2_I2_loop_stops_after_5_steps_and_replies_gracefully(hr_chat: TestClient) -> None:
+    # A 6th call would get "Hello!" and give that as the reply.
+    script = [asks("get_leave_balance", {}, number) for number in range(MAX_STEPS)]
+    fake = use_fake_llm(hr_chat, [*script, "Hello!"])
+
+    response = hr_chat.post(URL, json={"message": "How much leave do I have?"})
+
+    assert response.status_code == 200
+    assert response.json() == {"reply": replies.TOO_MANY_STEPS["english"]}
+    assert len(fake.calls) == MAX_STEPS
+    assert len(tool_messages(fake, MAX_STEPS - 1)) == MAX_STEPS - 1
+    # Nothing was answered, so nothing is remembered.
+    hr_chat.post(URL, json={"message": "hi"})
+    assert fake.calls[-1][0] == [{"role": "user", "content": "hi"}]
+
+
+def test_T2_7_model_is_offered_exactly_the_run_tool_arguments() -> None:
+    assert [spec["function"]["name"] for spec in TOOL_SPECS] == list(TOOLS)
+    for spec in TOOL_SPECS:
+        parameters = spec["function"]["parameters"]
+        name = spec["function"]["name"]
+        assert set(parameters.get("properties", {})) == TOOLS[name].arguments  # type: ignore[index]
+        assert parameters["additionalProperties"] is False
+
+
+def test_T2_7_tool_result_reaches_the_model_exactly(hr_chat: TestClient, db: Settings) -> None:
+    fake = use_fake_llm(hr_chat, [asks("get_ot_summary", {"month": "2026-11"}), "Done."])
+
+    assert hr_chat.post(URL, json={"message": "My OT in November?"}).json() == {"reply": "Done."}
+
+    assert fake.calls[0][1] == TOOL_SPECS
+    sent = fake.calls[1][0]
+    assert sent[1]["role"] == "assistant"
+    assert sent[1]["tool_calls"][0]["function"]["name"] == "get_ot_summary"
+    result = json.loads(tool_messages(fake, 1)[0]["content"])
+    assert result["amount"] == "788.03"  # text, so no digit can change
+    assert Decimal(result["hours"]) == Decimal("3.5")
+    assert audit(db) == [("EMP0001", "get_ot_summary", "ok")]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"month": "2026-11", "employee_id": "EMP0002"},
+        {"month": 202611},
+        "{not json",
+        '["EMP0002"]',
+    ],
+    ids=["other-employee", "number", "broken-json", "list"],
+)
+def test_T2_7_bad_arguments_go_back_to_the_model_as_a_hint(
+    hr_chat: TestClient, db: Settings, arguments: Any
+) -> None:
+    fake = use_fake_llm(hr_chat, [asks("get_payslip", arguments), "Sorry."])
+
+    assert hr_chat.post(URL, json={"message": "my payslip"}).status_code == 200
+
+    result = json.loads(tool_messages(fake, 1)[0]["content"])
+    assert result["error"] == "bad_arguments"
+    assert "only about the worker who is logged in" in result["hint"]
+    assert audit(db) == [("EMP0001", "get_payslip", "bad_arguments")]
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "code"),
+    [
+        ("get_payslip", {"month": "2026-12"}, "not_available"),
+        ("get_payslip", {"month": "November"}, "invalid_month"),
+        ("get_attendance", {"day": "18/12/2026"}, "invalid_date"),
+        ("get_payslip_of_Nimal", {}, "unknown_tool"),
+    ],
+)
+def test_T2_7_tool_error_becomes_a_hint(
+    hr_chat: TestClient, name: str, arguments: dict[str, str], code: str
+) -> None:
+    fake = use_fake_llm(hr_chat, [asks(name, arguments), "Sorry."])
+
+    assert hr_chat.post(URL, json={"message": "my payslip"}).json() == {"reply": "Sorry."}
+
+    result = json.loads(tool_messages(fake, 1)[0]["content"])
+    assert result["error"] == code and result["hint"]
+
+
+def test_T2_7_expired_login_during_a_turn_is_refused(hr_chat: TestClient, clock: FakeClock) -> None:
+    class ExpiresDuringTurn(FakeLLM):
+        async def chat(self, *args: Any, **kwargs: Any) -> LLMReply:
+            clock.move(hours=1)  # the login ends while the model is thinking
+            return await super().chat(*args, **kwargs)
+
+    fake = ExpiresDuringTurn([asks("get_payslip", {"month": "2026-11"}), "Here it is."])
+    hr_chat.app.state.model = fake  # type: ignore[attr-defined]
+
+    assert hr_chat.post(URL, json={"message": "my payslip"}).status_code == 401
+    assert len(fake.calls) == 1
+
+
+def test_T2_7_tool_data_is_never_logged_or_remembered(
+    hr_chat: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    script = [asks("explain_deductions", {"month": "2026-11"}), "Two lines.", "ok"]
+    fake = use_fake_llm(hr_chat, script)
+
+    hr_chat.post(URL, json={"message": "why was money cut?"})
+    hr_chat.post(URL, json={"message": "thanks"})
+
+    assert "2401.60" in tool_messages(fake, 1)[0]["content"]
+    assert "2401.60" not in caplog.text and "2000" not in caplog.text
+    assert "tools done steps=2" in caplog.text
+    remembered = fake.calls[-1][0]
+    assert [message["role"] for message in remembered] == ["user", "assistant", "user"]
+    assert "2401.60" not in str(remembered)

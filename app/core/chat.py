@@ -1,6 +1,6 @@
 """Answers one chat message: a command ("reset", "help", "language") or a reply from the model.
 
-T1.6: commands and memory. T1.5: replies in the worker's language.
+T1.6: commands and memory. T1.5: replies in the worker's language. T2.7: the HR tools.
 Logging rule: only the kind of message and counts. Never the message, the reply or the language.
 """
 
@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core import replies
+from app.core.clock import Clock, today
 from app.core.language import (
     LANGUAGES,
     Language,
@@ -21,6 +22,8 @@ from app.core.llm import ChatModel, LLMError, LLMReply
 from app.core.memory import ConversationMemory
 from app.core.prompts import SYSTEM_PROMPT
 from app.core.sessions import Session, SessionStore
+from app.core.tool_loop import run_turn
+from app.tools.access import NotVerified, run_tool
 
 logger = logging.getLogger("app.chat")
 
@@ -54,6 +57,7 @@ async def _log_cost(sessions: SessionStore, session: Session, reply: LLMReply) -
 
 async def answer(
     engine: AsyncEngine,
+    clock: Clock,
     model: ChatModel,
     memory: ConversationMemory,
     sessions: SessionStore,
@@ -82,17 +86,28 @@ async def answer(
         logger.info("chat kind=help")
         return replies.HELP[language]
 
-    prompt = SYSTEM_PROMPT.in_language(replies.NAMES[language])
+    prompt = SYSTEM_PROMPT.in_language(replies.NAMES[language]).on_day(today(clock))
+
+    async def run(name: str, arguments: str) -> object:
+        # The only way to a tool: run_tool takes the employee ID from the session.
+        return await run_tool(engine, clock, session, name, arguments)
+
+    async def log_cost(result: LLMReply) -> None:
+        await _log_cost(sessions, session, result)  # an empty reply costs money too
+
     try:
         messages = [*history, {"role": "user", "content": message}]
-        result = await model.chat(messages, prompt=prompt)
-        await _log_cost(sessions, session, result)  # an empty reply costs money too
-        reply = result.content
+        reply = await run_turn(model, prompt, messages, run, log_cost)
+        if reply is None:
+            logger.info("chat kind=too_many_steps")
+            return replies.TOO_MANY_STEPS[language]  # not remembered: nothing was answered
         if not reply.strip():
             raise LLMError("empty_reply")
     except LLMError as error:
         logger.warning("chat kind=failed reason=%s", error.reason)
         raise HTTPException(503, replies.NO_ANSWER[language]) from None
+    except NotVerified:
+        raise HTTPException(401, "Please log in with your PIN.") from None
     await memory.add(employee_id, message, reply)
     logger.info("chat kind=message remembered_turns=%d", len(history) // 2)
     return reply

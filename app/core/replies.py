@@ -20,26 +20,28 @@ RESET: Texts = {
 
 HELP: Texts = {
     "english": (
-        "I am XHR, your HR assistant. You can chat with me, and I remember the last part of our "
-        "conversation for a short time. I cannot check your pay, leave or other HR records yet. "
-        'Type "reset" to make me forget our conversation, "language" to choose a language, or '
-        '"help" to see this message.'
+        "I am XHR, your HR assistant. I can check your own payslip, deductions, OT, leave, "
+        "attendance, shifts and EPF/ETF balance, and I remember the last part of our conversation "
+        'for a short time. Type "reset" to make me forget our conversation, "language" to choose '
+        'a language, or "help" to see this message.'
     ),
     "sinhala": (
-        "මම XHR, ඔබේ HR සහායකයා. ඔබට මා සමඟ කතා කළ හැකියි. අපේ සංවාදයේ අවසාන කොටස මට ටික "
-        "වේලාවක් මතකයි. ඔබේ පඩිය, නිවාඩු හෝ වෙනත් HR වාර්තා බලන්න මට තවම බැහැ. සංවාදය අමතක "
-        'කරවන්න "reset", භාෂාව තෝරන්න "language", මේ පණිවිඩය බලන්න "help" කියලා ටයිප් කරන්න.'
+        "මම XHR, ඔබේ HR සහායකයා. ඔබේම පඩි පත්‍රය, අඩු කිරීම්, OT, නිවාඩු, පැමිණීම, ෂිෆ්ට් සහ "
+        "EPF/ETF ශේෂය මට බලන්න පුළුවන්. අපේ සංවාදයේ අවසාන කොටස මට ටික වේලාවක් මතකයි. සංවාදය "
+        'අමතක කරවන්න "reset", භාෂාව තෝරන්න "language", මේ පණිවිඩය බලන්න "help" කියලා ටයිප් '
+        "කරන්න."
     ),
     "tamil": (
-        "நான் XHR, உங்கள் HR உதவியாளர். நீங்கள் என்னுடன் உரையாடலாம். நமது உரையாடலின் கடைசிப் "
-        "பகுதியைச் சிறிது நேரம் நினைவில் வைத்திருப்பேன். உங்கள் சம்பளம், விடுப்பு அல்லது மற்ற HR "
-        'பதிவுகளை என்னால் இன்னும் பார்க்க முடியாது. உரையாடலை மறக்கச் செய்ய "reset", மொழியைத் '
-        'தேர்வு செய்ய "language", இந்தச் செய்தியைப் பார்க்க "help" என்று தட்டச்சு செய்யவும்.'
+        "நான் XHR, உங்கள் HR உதவியாளர். உங்கள் சொந்த சம்பளச் சீட்டு, கழிவுகள், OT, விடுப்பு, "
+        "வருகை, ஷிஃப்ட் மற்றும் EPF/ETF இருப்பை என்னால் பார்க்க முடியும். நமது உரையாடலின் "
+        "கடைசிப் பகுதியைச் சிறிது நேரம் நினைவில் வைத்திருப்பேன். உரையாடலை மறக்கச் செய்ய "
+        '"reset", மொழியைத் தேர்வு செய்ய "language", இந்தச் செய்தியைப் பார்க்க "help" என்று '
+        "தட்டச்சு செய்யவும்."
     ),
     "singlish": (
-        "Mama XHR, oyage HR sahayakaya. Oyata mama ekka katha karanna puluwan. Ape katha bahe "
-        "anthima kotasa mata tika welawak mathakai. Oyage padiya, niwadu ho wenath HR records "
-        'balanna mata thawama baha. Katha baha amathaka karanna "reset", bhashawa thoranna '
+        "Mama XHR, oyage HR sahayakaya. Oyage payslip eka, adu kirim, OT, niwadu, attendance, "
+        "shift saha EPF/ETF balance eka mata balanna puluwan. Ape katha bahe anthima kotasa mata "
+        'tika welawak mathakai. Katha baha amathaka karanna "reset", bhashawa thoranna '
         '"language", me message eka balanna "help" kiyala type karanna.'
     ),
 }
@@ -49,6 +51,17 @@ NO_ANSWER: Texts = {
     "sinhala": "සමාවෙන්න, මට දැන් පිළිතුරු දෙන්න බැහැ. ටික වේලාවකින් නැවත උත්සාහ කරන්න.",
     "tamil": "மன்னிக்கவும், என்னால் இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.",
     "singlish": "Samawenna, mata dan uththara denna baha. Tika welawakin ayeth try karanna.",
+}
+
+# The model still wanted tools after 5 steps (T2.7).
+TOO_MANY_STEPS: Texts = {
+    "english": "Sorry, I could not find the answer this time. Please ask in a shorter way, or "
+    "ask the HR office.",
+    "sinhala": "සමාවෙන්න, මේ වතාවේ මට පිළිතුර සොයාගන්න බැරි වුණා. කෙටියෙන් අහන්න, නැත්නම් HR කාර්යාලයෙන් අහන්න.",
+    "tamil": "மன்னிக்கவும், இந்த முறை பதிலைக் கண்டுபிடிக்க முடியவில்லை. சுருக்கமாகக் கேளுங்கள், "
+    "அல்லது HR அலுவலகத்தில் கேளுங்கள்.",
+    "singlish": "Samawenna, me parata mata uththaraya hoyaganna bari una. Keteen ahanna, "
+    "nathnam HR office eken ahanna.",
 }
 
 LANGUAGE_SET: Texts = {

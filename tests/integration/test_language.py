@@ -149,6 +149,7 @@ def test_T1_5_every_fixed_reply_has_four_languages() -> None:
         "RESET",
         "HELP",
         "NO_ANSWER",
+        "TOO_MANY_STEPS",
         "LANGUAGE_SET",
         "LANGUAGE_AUTO",
         "LANGUAGE_MENU",
