@@ -58,4 +58,23 @@ answer, built only from the tool data by [app/core/payslip_card.py](../../app/co
 wrong number from the model never reaches the card. The web page shows it with
 [web/src/PayslipCard.tsx](../../web/src/PayslipCard.tsx) and leaves out an incomplete card. The card
 labels in Sinhala were checked by Kaumini on 2026-12-19 (fine); Tamil still needs a Tamil reader.
-The PDF download follows in T2.8c.
+
+**Payslip PDF (T2.8c).** The card's "Download PDF" button opens the browser's print dialog for that card
+only (a print layout hides the rest of the page), and the worker chooses "Save as PDF". The suggested
+file name is `payslip-2026-11`. The browser draws Sinhala and Tamil with the device's own fonts, so
+the app has no PDF library, no fonts and no new dependency, and the PDF has only what the card shows.
+
+A one-click PDF made on the API with WeasyPrint was considered and rejected for now (decided with
+Kaumini, 2026-12-19). WeasyPrint itself is BSD, but it needs the system library Pango (LGPL) in the
+API image, in CI and on every developer machine, and fonts with Sinhala and Tamil letters (Noto,
+SIL Open Font License 1.1) shipped with the app. Both licences are outside our MIT/Apache/BSD list.
+It can be added later if the senior approves these licences and the extra system libraries (it would
+need a decision record like 0003). Downsides of the browser way: not a one-click file, it looks a little
+different per browser, and it is checked by the Vitest tests and by hand, not by pytest.
+The first version printed a blank page (found by Kaumini in Chrome on Windows, 2026-12-19): the
+print rule that hides the page was more specific than the rule that shows the card. Fixed, and
+[web/e2e/payslip-print.spec.ts](../../web/e2e/payslip-print.spec.ts) now checks in a real browser with
+print media that the card is visible and the rest of the page is hidden (it fails with the old CSS).
+`@page { margin: 0 }` removes Chrome's date, title and URL header and footer. If a browser still prints
+them, turn off "Headers and footers" under "More settings" in the print dialog.
+For T2.10 / the user test: try "Download PDF" on an Android phone and on Windows in Sinhala and Tamil.

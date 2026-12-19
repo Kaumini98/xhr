@@ -84,3 +84,41 @@ test("test_T2_8_incomplete_card_is_not_shown", async () => {
 
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
+
+test("test_T2_8_download_pdf_prints_only_the_card", () => {
+  // jsdom has no print dialog: record what the page looks like while it would be open.
+  let duringPrint = { title: "", printing: false, marked: false };
+  const print = vi.fn(() => {
+    const table = screen.getByRole("table");
+    duringPrint = {
+      title: document.title,
+      printing: document.body.hasAttribute("data-printing"),
+      marked: table.parentElement!.hasAttribute("data-print-card"),
+    };
+  });
+  vi.stubGlobal("print", print);
+  document.title = "XHR";
+  render(<PayslipCard card={CARD} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+
+  expect(print).toHaveBeenCalledOnce();
+  // The suggested file name, and only this card is shown while printing.
+  expect(duringPrint).toEqual({ title: "payslip-2026-11", printing: true, marked: true });
+  // After the dialog closes, the page is as before.
+  window.dispatchEvent(new Event("afterprint"));
+  expect(document.title).toBe("XHR");
+  expect(document.body.hasAttribute("data-printing")).toBe(false);
+  expect(document.querySelector("[data-print-card]")).toBeNull();
+});
+
+test("test_T2_8_print_layout_hides_everything_but_the_card", () => {
+  const { container } = render(<PayslipCard card={CARD} />);
+
+  const css = container.querySelector("style")!.textContent!;
+  expect(css).toContain("@media print");
+  expect(css).toContain("body[data-printing] * { visibility: hidden; }");
+  expect(css).toContain("[data-print-card] button { display: none; }");
+  expect(css).toContain("@page { margin: 0; }"); // no browser date/URL header and footer
+  // Whether the card is really visible when printing is checked in e2e/payslip-print.spec.ts.
+});
