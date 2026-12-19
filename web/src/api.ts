@@ -79,10 +79,53 @@ async function call<Field extends string>(
   }
 }
 
-/** Send one chat message and return the reply. The API knows who is asking from the cookie. */
-export async function sendMessage(message: string): Promise<string> {
+/** One payslip line, ready to show, e.g. { name: "Salary advance", amount: "LKR 2,000.00" }. */
+export type CardLine = { name: string; amount: string };
+
+/** The payslip card (T2.8). The API builds every text from the HR data, in the worker's language. */
+export type PayslipCard = {
+  month: string; // "2026-11"
+  language: string;
+  month_name: string; // "November 2026"
+  labels: Record<
+    "title" | "earnings" | "deductions" | "gross" | "total_deductions" | "net",
+    string
+  >;
+  earnings: CardLine[];
+  deductions: CardLine[];
+  gross: string;
+  total_deductions: string;
+  net: string;
+};
+
+export type ChatAnswer = { reply: string; payslip?: PayslipCard };
+
+const isText = (value: unknown): value is string => typeof value === "string";
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+const isLines = (value: unknown): value is CardLine[] =>
+  Array.isArray(value) &&
+  value.every((line) => isObject(line) && isText(line.name) && isText(line.amount));
+
+/** True only for a complete card. Anything else is left out, so the page never shows half a card. */
+function isPayslipCard(value: unknown): value is PayslipCard {
+  if (!isObject(value) || !isObject(value.labels)) return false;
+  const texts = ["month", "language", "month_name", "gross", "total_deductions", "net"];
+  const labels = ["title", "earnings", "deductions", "gross", "total_deductions", "net"];
+  return (
+    texts.every((key) => isText(value[key])) &&
+    labels.every((key) => isText((value.labels as Record<string, unknown>)[key])) &&
+    isLines(value.earnings) &&
+    isLines(value.deductions)
+  );
+}
+
+/** Send one chat message and return the reply, and the payslip card if there is one.
+ *  The API knows who is asking from the cookie. */
+export async function sendMessage(message: string): Promise<ChatAnswer> {
   const answer = await call("POST", "/chat", ["reply"], { message }, CHAT_TIMEOUT_MS);
-  return answer.reply;
+  const payslip: unknown = (answer as Record<string, unknown>).payslip;
+  return isPayslipCard(payslip) ? { reply: answer.reply, payslip } : { reply: answer.reply };
 }
 
 /** Find out who an Employee ID belongs to. */

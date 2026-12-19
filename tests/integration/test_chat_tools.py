@@ -318,3 +318,79 @@ def test_T2_7c_safe_reply_uses_the_fixed_wording_in_each_language(
 
     shown = {key: fact(key, value, language) for key, value in facts.items()}  # T2.9
     assert reply == texts[language].format(**shown)
+
+
+# T2.8: the payslip card. November of EMP0001 in ROWS: basic 30020 and OT 788.03; advance 2000 and
+# EPF 2401.60; gross 30808.03, deductions 4401.60, net 26406.43.
+NOVEMBER_CARD = {
+    "month": "2026-11",
+    "language": "english",
+    "month_name": "November 2026",
+    "labels": {
+        "title": "Payslip",
+        "earnings": "Earnings",
+        "deductions": "Deductions",
+        "gross": "Gross pay",
+        "total_deductions": "Total deductions",
+        "net": "Net pay",
+    },
+    "earnings": [
+        {"name": "Basic pay", "amount": "LKR 30,020.00"},
+        {"name": "Overtime (OT)", "amount": "LKR 788.03"},
+    ],
+    "deductions": [
+        {"name": "Salary advance", "amount": "LKR 2,000.00"},
+        {"name": "EPF (your share)", "amount": "LKR 2,401.60"},
+    ],
+    "gross": "LKR 30,808.03",
+    "total_deductions": "LKR 4,401.60",
+    "net": "LKR 26,406.43",
+}
+
+
+def test_T2_8_payslip_question_returns_card_from_tool_data(hr_chat: TestClient) -> None:
+    reply = "Your November 2026 net pay is LKR 26,406.43."
+    use_fake_llm(hr_chat, [asks("get_payslip", {"month": "2026-11"}), reply])
+
+    answer = hr_chat.post(URL, json={"message": "my November payslip"}).json()
+
+    assert answer == {"reply": reply, "payslip": NOVEMBER_CARD}
+
+
+def test_T2_8_card_is_in_the_workers_language(hr_chat: TestClient) -> None:
+    hr_chat.post(URL, json={"message": "language sinhala"})
+    reply = "ඔබේ 2026 නොවැම්බර් ශුද්ධ වැටුප LKR 26,406.43 යි."
+    use_fake_llm(hr_chat, [asks("get_payslip", {"month": "2026-11"}), reply])
+
+    card = hr_chat.post(URL, json={"message": "mage payslip eka"}).json()["payslip"]
+
+    assert (card["language"], card["month_name"]) == ("sinhala", "2026 නොවැම්බර්")
+    assert card["labels"]["net"] == "ශුද්ධ වැටුප" and card["net"] == "LKR 26,406.43"
+    assert card["deductions"][0] == {"name": "වැටුප් අත්තිකාරම", "amount": "LKR 2,000.00"}
+
+
+def test_T2_8_card_ignores_numbers_in_the_model_reply(hr_chat: TestClient) -> None:
+    script = [asks("get_payslip", {"month": "2026-11"}), "Your net pay is LKR 99,999.00."]
+    use_fake_llm(hr_chat, script)
+
+    answer = hr_chat.post(URL, json={"message": "my November payslip"}).json()
+
+    assert answer["reply"].startswith(replies.SAFE_OPENING["english"])  # number check
+    assert answer["payslip"] == NOVEMBER_CARD  # the card has only the tool data
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        asks("explain_deductions", {"month": "2026-11"}),
+        asks("get_ot_summary", {"month": "2026-11"}),
+        asks("get_payslip", {"month": "2026-12"}),  # not published: an error, so no card
+    ],
+    ids=["deductions", "ot", "payslip-not-ready"],
+)
+def test_T2_8_no_card_without_a_payslip_from_the_tool(hr_chat: TestClient, call: LLMReply) -> None:
+    use_fake_llm(hr_chat, [call, "Sorry."])
+
+    answer = hr_chat.post(URL, json={"message": "my pay"}).json()
+
+    assert "payslip" not in answer

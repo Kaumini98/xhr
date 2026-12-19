@@ -2,11 +2,13 @@
 
 T1.6: commands and memory. T1.5: replies in the worker's language. T2.7: the HR tools.
 T2.7b: a reply about HR records must have only numbers from the tools, in the right language.
+T2.8: a payslip question also returns a payslip card, built from the tool data only.
 Logging rule: only the kind of message and counts. Never the message, the reply or the language.
 """
 
 import json
 import logging
+from dataclasses import dataclass, field
 from datetime import date
 
 from fastapi import HTTPException
@@ -25,6 +27,7 @@ from app.core.language import (
 from app.core.llm import ChatModel, LLMError, LLMReply
 from app.core.memory import ConversationMemory
 from app.core.number_check import allowed_numbers, numbers_match
+from app.core.payslip_card import PayslipCard, build_card
 from app.core.prompts import SYSTEM_PROMPT
 from app.core.safe_reply import safe_reply
 from app.core.sessions import Session, SessionStore
@@ -83,6 +86,18 @@ def _checked(turn: Turn, language: Language, day: date) -> str:
     return safe_reply(language, turn.results)
 
 
+@dataclass(frozen=True)
+class Answer:
+    reply: str = field(repr=False)
+    payslip: PayslipCard | None = field(default=None, repr=False)  # T2.8
+
+
+def _card(turn: Turn, language: Language) -> PayslipCard | None:
+    """The card of the last payslip that a tool returned in this turn, or None (T2.8)."""
+    found = [r.data for r in turn.results if r.name == "get_payslip" and r.error is None]
+    return build_card(found[-1], language) if found else None
+
+
 async def answer(
     engine: AsyncEngine,
     clock: Clock,
@@ -91,7 +106,7 @@ async def answer(
     sessions: SessionStore,
     session: Session,
     message: str,
-) -> str:
+) -> Answer:
     """Reply to the worker who is logged in with `session`."""
     employee_id = session.employee_id
     history = await memory.history(employee_id)
@@ -105,14 +120,14 @@ async def answer(
 
     if is_language_command:
         logger.info("chat kind=language")
-        return await _language_command(engine, employee_id, words[-1], chosen, language)
+        return Answer(await _language_command(engine, employee_id, words[-1], chosen, language))
     if words == ["reset"]:
         await memory.clear(employee_id)
         logger.info("chat kind=reset")
-        return replies.RESET[language]
+        return Answer(replies.RESET[language])
     if words == ["help"]:
         logger.info("chat kind=help")
-        return replies.HELP[language]
+        return Answer(replies.HELP[language])
 
     prompt = SYSTEM_PROMPT.in_language(replies.NAMES[language]).on_day(today(clock))
 
@@ -128,7 +143,8 @@ async def answer(
         turn = await run_turn(model, prompt, messages, run, log_cost, language)
         if turn.reply is None:
             logger.info("chat kind=too_many_steps")
-            return replies.TOO_MANY_STEPS[language]  # not remembered: nothing was answered
+            # Not remembered, and no card: nothing was answered.
+            return Answer(replies.TOO_MANY_STEPS[language])
         if not turn.reply.strip():
             raise LLMError("empty_reply")
         reply = _checked(turn, language, today(clock))
@@ -139,4 +155,4 @@ async def answer(
         raise HTTPException(401, "Please log in with your PIN.") from None
     await memory.add(employee_id, message, reply)
     logger.info("chat kind=message remembered_turns=%d", len(history) // 2)
-    return reply
+    return Answer(reply, _card(turn, language))

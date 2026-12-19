@@ -52,3 +52,10 @@ Month names, date order and code names in formats.py: Sinhala and Singlish check
 When a pay rule changes, update `RULE_RATES` in [app/core/number_check.py](../../app/core/number_check.py).
 Sinhala and Tamil labels of the safe reply ([app/core/safe_reply.py](../../app/core/safe_reply.py)) still
 need a check by someone who reads the language.
+
+**Payslip card (T2.8b).** A reply to which `get_payslip` answered also has a `payslip` card in the API
+answer, built only from the tool data by [app/core/payslip_card.py](../../app/core/payslip_card.py), so a
+wrong number from the model never reaches the card. The web page shows it with
+[web/src/PayslipCard.tsx](../../web/src/PayslipCard.tsx) and leaves out an incomplete card. The card
+labels in Sinhala were checked by Kaumini on 2026-12-19 (fine); Tamil still needs a Tamil reader.
+The PDF download follows in T2.8c.

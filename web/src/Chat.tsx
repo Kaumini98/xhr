@@ -2,10 +2,12 @@
 // The list lives only in this page: refreshing clears it. What XHR itself remembers is kept by
 // the API; typing "reset" clears that.
 import { useState, type FormEvent } from "react";
-import { MAX_MESSAGE_LENGTH, sendMessage, UserError } from "./api";
+import { MAX_MESSAGE_LENGTH, sendMessage, UserError, type PayslipCard as Card } from "./api";
+import PayslipCard from "./PayslipCard";
 import ReplyText from "./ReplyText";
 
-type Message = { from: "You" | "XHR"; text: string };
+// payslip: the card under a reply to a payslip question (T2.8).
+type Message = { from: "You" | "XHR"; text: string; payslip?: Card };
 
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -25,8 +27,8 @@ export default function Chat() {
     setError("");
     setSending(true);
     try {
-      const reply = await sendMessage(text);
-      setMessages([...withMine, { from: "XHR", text: reply }]);
+      const { reply, payslip } = await sendMessage(text);
+      setMessages([...withMine, { from: "XHR", text: reply, payslip }]);
     } catch (problem) {
       // Put the text back in the box, so the user can try again without retyping.
       setMessages(before);
@@ -49,6 +51,7 @@ export default function Chat() {
               // The worker's own text keeps its line breaks, and is never read as a list.
               <span style={{ whiteSpace: "pre-wrap" }}>{message.text}</span>
             )}
+            {message.payslip && <PayslipCard card={message.payslip} />}
           </li>
         ))}
       </ul>

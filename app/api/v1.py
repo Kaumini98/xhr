@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.api.auth import VerifiedSession
 from app.core.chat import answer
+from app.core.payslip_card import PayslipCard
 
 APP_NAME = "XHR"
 APP_VERSION = "0.1.0"
@@ -26,6 +27,8 @@ class ChatRequest(BaseModel):
 
 class ChatReply(BaseModel):
     reply: str
+    # T2.8: only for a payslip question. Left out of the answer when there is none.
+    payslip: PayslipCard | None = None
 
 
 @router.get("/version")
@@ -39,11 +42,11 @@ async def limit_chat(request: Request, session: VerifiedSession) -> None:
     await request.app.state.limiter.count_chat(session.employee_id)
 
 
-@router.post("/chat", dependencies=[Depends(limit_chat)])
+@router.post("/chat", dependencies=[Depends(limit_chat)], response_model_exclude_none=True)
 async def chat(body: ChatRequest, request: Request, session: VerifiedSession) -> ChatReply:
     """Answer a logged-in worker. Never log the message: it can be personal."""
     state = request.app.state
-    reply = await answer(
+    result = await answer(
         state.engine, state.clock, state.model, state.memory, state.sessions, session, body.message
     )
-    return ChatReply(reply=reply)
+    return ChatReply(reply=result.reply, payslip=result.payslip)
