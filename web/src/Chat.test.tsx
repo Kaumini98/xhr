@@ -91,3 +91,19 @@ test.each([
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
   expect(box().value).toBe("hello");
 });
+
+test("test_T2_8_reply_list_is_shown_as_a_list", async () => {
+  fakeFetch(async () => jsonResponse(200, { reply: "Deductions:\n- Advance\n- EPF" }));
+  render(<Chat />);
+
+  typeAndSend("why was money cut?");
+
+  const reply = await screen.findByRole("list", { name: "" });
+  expect(
+    within(reply)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual(["Advance", "EPF"]);
+  // The worker's own message stays plain text.
+  expect(screen.getByText("why was money cut?").tagName).toBe("SPAN");
+});

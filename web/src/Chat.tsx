@@ -3,6 +3,7 @@
 // the API; typing "reset" clears that.
 import { useState, type FormEvent } from "react";
 import { MAX_MESSAGE_LENGTH, sendMessage, UserError } from "./api";
+import ReplyText from "./ReplyText";
 
 type Message = { from: "You" | "XHR"; text: string };
 
@@ -41,7 +42,13 @@ export default function Chat() {
       <ul aria-label="Messages" aria-live="polite">
         {messages.map((message, index) => (
           <li key={index}>
-            <strong>{message.from}:</strong> <span>{message.text}</span>
+            <strong>{message.from}:</strong>{" "}
+            {message.from === "XHR" ? (
+              <ReplyText text={message.text} />
+            ) : (
+              // The worker's own text keeps its line breaks, and is never read as a list.
+              <span style={{ whiteSpace: "pre-wrap" }}>{message.text}</span>
+            )}
           </li>
         ))}
       </ul>
