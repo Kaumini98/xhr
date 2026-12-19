@@ -78,3 +78,19 @@ print media that the card is visible and the rest of the page is hidden (it fail
 `@page { margin: 0 }` removes Chrome's date, title and URL header and footer. If a browser still prints
 them, turn off "Headers and footers" under "More settings" in the print dialog.
 For T2.10 / the user test: try "Download PDF" on an Android phone and on Windows in Sinhala and Tamil.
+
+**Payslip layout (T2.8d).** The card and its PDF look like a standard payslip: company name and a fake
+address line ("No. 1, Sample Road, Example Town (sample address)", not in the HR data) with a large
+PAYSLIP title; employee name, ID and section; pay period with worked days; Earnings and Deductions
+tables side by side with grey header rows and totals; a bold net pay box. On a screen under 600 px the
+blocks stack; in print they are side by side on one A4 page (checked by the Playwright test).
+- New `HRSystem.get_employee` (name, section, company). The `employees` table has no row-level
+  security (registration needs it), so the adapter itself returns None for anyone but the session's
+  employee; a contract test checks this. A future MCP adapter must do the same.
+- `get_payslip` now returns `PayslipDetails`: the payslip plus pay period, worked days and the
+  employee. Worked days = attendance days with status "present" in that month (leave and absent
+  days are not counted).
+- The employee's name, ID and section are shown on the card only and never sent to the model:
+  `to_model_text` leaves out the `employee` field (tested).
+- New card labels in four languages: Sinhala checked by Kaumini on 2026-12-19 (fine); Tamil still
+  needs a Tamil reader. The card uses a sans-serif system font stack (no font files in the app).

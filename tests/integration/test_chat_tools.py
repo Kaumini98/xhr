@@ -326,11 +326,25 @@ NOVEMBER_CARD = {
     "month": "2026-11",
     "language": "english",
     "month_name": "November 2026",
+    "company": "ABC Company (Pvt) Ltd",
+    "address": "No. 1, Sample Road, Example Town (sample address)",
+    "employee": {"name": "Test Employee 001", "employee_id": "EMP0001", "section": "Cutting"},
+    "first_day": "1 November 2026",
+    "last_day": "30 November 2026",
+    "worked_days": "2",  # 2 and 30 November are "present"
     "labels": {
-        "title": "Payslip",
+        "title": "PAYSLIP",
+        "employee_name": "Employee name",
+        "employee_id": "Employee ID",
+        "section": "Section",
+        "pay_period": "Pay period",
+        "first_day": "From",
+        "last_day": "To",
+        "worked_days": "Worked days",
         "earnings": "Earnings",
         "deductions": "Deductions",
-        "gross": "Gross pay",
+        "amount": "Amount",
+        "total_earnings": "Total earnings",
         "total_deductions": "Total deductions",
         "net": "Net pay",
     },
@@ -342,7 +356,7 @@ NOVEMBER_CARD = {
         {"name": "Salary advance", "amount": "LKR 2,000.00"},
         {"name": "EPF (your share)", "amount": "LKR 2,401.60"},
     ],
-    "gross": "LKR 30,808.03",
+    "total_earnings": "LKR 30,808.03",
     "total_deductions": "LKR 4,401.60",
     "net": "LKR 26,406.43",
 }
@@ -350,11 +364,15 @@ NOVEMBER_CARD = {
 
 def test_T2_8_payslip_question_returns_card_from_tool_data(hr_chat: TestClient) -> None:
     reply = "Your November 2026 net pay is LKR 26,406.43."
-    use_fake_llm(hr_chat, [asks("get_payslip", {"month": "2026-11"}), reply])
+    fake = use_fake_llm(hr_chat, [asks("get_payslip", {"month": "2026-11"}), reply])
 
     answer = hr_chat.post(URL, json={"message": "my November payslip"}).json()
 
     assert answer == {"reply": reply, "payslip": NOVEMBER_CARD}
+    # T2.8d: the card says who it is for, but the model never saw it.
+    tool_text = tool_messages(fake, 1)[0]["content"]
+    assert "Test Employee" not in tool_text and "EMP0001" not in tool_text
+    assert '"worked_days": 2' in tool_text
 
 
 def test_T2_8_card_is_in_the_workers_language(hr_chat: TestClient) -> None:

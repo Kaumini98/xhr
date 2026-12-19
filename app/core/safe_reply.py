@@ -41,6 +41,7 @@ _LABELS: dict[str, tuple[str, str, str, str]] = {
     "leave_type": ("type", "වර්ගය", "வகை", "wargaya"),
     "check_in": ("in", "පැමිණි වේලාව", "வருகை நேரம்", "awa welawa"),
     "check_out": ("out", "පිටවූ වේලාව", "வெளியேறிய நேரம்", "giya welawa"),
+    "worked_days": ("Worked days", "වැඩ කළ දින", "வேலை செய்த நாட்கள்", "Wada karapu dawas"),
     "first_day": ("From", "සිට", "முதல்", "Sita"),
     "last_day": ("To", "දක්වා", "வரை", "Dakwa"),
     "shifts": ("Shifts", "ෂිෆ්ට්", "ஷிஃப்ட்கள்", "Shift"),

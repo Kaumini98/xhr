@@ -61,7 +61,9 @@ class Tool(NamedTuple):
 
 TOOLS: dict[ToolName, Tool] = {
     "get_payslip": Tool(
-        hr.get_payslip, MonthArguments, "The worker's own payslip: gross, deductions, net, lines."
+        hr.get_payslip,
+        MonthArguments,
+        "The worker's own payslip: gross, deductions, net, lines, pay period, worked days.",
     ),
     "explain_deductions": Tool(
         hr.explain_deductions,

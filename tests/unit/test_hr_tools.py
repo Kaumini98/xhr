@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import fields, replace
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from random import Random
@@ -12,6 +12,7 @@ import pytest
 
 from app.adapters.hr.interface import (
     AttendanceDay,
+    EmployeeInfo,
     EpfEtfBalance,
     LeaveBalance,
     OTSummary,
@@ -37,6 +38,7 @@ from app.tools.hr import (
     get_payslip,
     get_shift_roster,
 )
+from app.tools.schemas import to_model_text
 from data.generate import make_rows
 from tests.conftest import SECRET_TEXT
 
@@ -59,6 +61,7 @@ PAYSLIP = Payslip(
 )
 LEAVE = [LeaveBalance("annual", 14, 4), LeaveBalance("casual", 7, 0), LeaveBalance("sick", 7, 1)]
 OT = OTSummary(NOVEMBER, Decimal("3.5"), Decimal("788.03"))
+EMPLOYEE = EmployeeInfo(WORKER, "Test Employee 001", "Cutting", "ABC Company (Pvt) Ltd")
 BALANCE = EpfEtfBalance(Decimal("112008.00"), Decimal("16801.20"), last_month=NOVEMBER)
 
 
@@ -80,10 +83,16 @@ class FakeHR:
     def __init__(self, *payslips: Payslip) -> None:
         self.payslips = {payslip.month: payslip for payslip in payslips}
         self.worked = [date(2026, 10, 31), date(2026, 11, 30)]
+        self.present: list[date] = []
+        self.employee: EmployeeInfo | None = EMPLOYEE
         # Planned until 14 days after AS_OF, Sundays free: like the fake data (decision 0010).
         self.planned = [day for day in december(*range(1, 32)) if day.weekday() != 6]
         self.balance: EpfEtfBalance | None = BALANCE
         self.asked: list[tuple[str, Any]] = []
+
+    async def get_employee(self, employee_id: str) -> EmployeeInfo | None:
+        self.asked.append((employee_id, "employee"))
+        return self.employee
 
     async def get_payslip(self, employee_id: str, month: date) -> Payslip | None:
         self.asked.append((employee_id, month))
@@ -101,7 +110,11 @@ class FakeHR:
         self, employee_id: str, first_day: date, last_day: date
     ) -> list[AttendanceDay]:
         self.asked.append((employee_id, (first_day, last_day)))
-        return absent(*(day for day in self.worked if first_day <= day <= last_day))
+        days = absent(*(day for day in self.worked if first_day <= day <= last_day))
+        days += [AttendanceDay(day, "present", None, None, None) for day in self.present]
+        return sorted(
+            (d for d in days if first_day <= d.work_date <= last_day), key=lambda d: d.work_date
+        )
 
     async def get_shift_roster(
         self, employee_id: str, first_day: date, last_day: date
@@ -134,8 +147,40 @@ MONTH_TOOLS = pytest.mark.parametrize(
 
 def test_P2_U1_get_payslip_normal() -> None:
     hr = FakeHR(PAYSLIP)
-    assert use(get_payslip, hr, "2026-11") == PAYSLIP
-    assert hr.asked == [(WORKER, NOVEMBER)]
+    answer = use(get_payslip, hr, "2026-11")
+    assert Payslip(*(getattr(answer, item.name) for item in fields(Payslip))) == PAYSLIP
+    november = (NOVEMBER, date(2026, 11, 30))
+    assert hr.asked == [(WORKER, NOVEMBER), (WORKER, "employee"), (WORKER, november)]
+
+
+def test_T2_8_payslip_has_period_worked_days_and_employee() -> None:
+    hr = FakeHR(PAYSLIP)
+    hr.present = [
+        date(2026, 11, 2),
+        date(2026, 11, 30),
+        date(2026, 12, 1),
+    ]  # 1 December: not November
+    hr.worked = [date(2026, 11, 3)]  # absent: not a worked day
+
+    answer = use(get_payslip, hr, "2026-11")
+
+    assert (answer.first_day, answer.last_day) == (NOVEMBER, date(2026, 11, 30))
+    assert answer.worked_days == 2
+    assert answer.employee == EMPLOYEE
+
+
+def test_T2_8_payslip_without_an_employee_record_is_not_available() -> None:
+    hr = FakeHR(PAYSLIP)
+    hr.employee = None
+    with pytest.raises(NotAvailable):
+        use(get_payslip, hr, "2026-11")
+
+
+def test_T2_8_model_never_sees_who_the_payslip_is_for() -> None:
+    text = to_model_text(use(get_payslip, FakeHR(PAYSLIP), "2026-11"), "english")
+
+    assert "Test Employee" not in text and WORKER not in text and "Cutting" not in text
+    assert '"worked_days": 0' in text and '"first_day": "1 November 2026"' in text
 
 
 def test_P2_U1_explain_deductions_normal() -> None:

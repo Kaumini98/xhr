@@ -23,6 +23,8 @@ from app.core.language import Language
 # Fields that hold an amount in LKR, and dates that stand for a whole month.
 MONEY_KEYS = frozenset({"amount", "gross", "net", "total_deductions", "epf", "etf"})
 MONTH_KEYS = frozenset({"month", "last_month"})
+# Never sent to the model (T2.8d): who the payslip is for is only shown on the card.
+NOT_FOR_MODEL = frozenset({"employee"})
 
 MONTH_HELP = "The month as YYYY-MM, for example 2026-11. Leave it out for this month."
 DAY_HELP = "One day as YYYY-MM-DD, for example 2026-12-18."
@@ -79,7 +81,11 @@ def _plain(value: Any, language: Language, key: str = "") -> Any:
     if isinstance(value, list | tuple):
         return [_plain(item, language, key) for item in value]
     if is_dataclass(value) and not isinstance(value, type):
-        plain = {f.name: _plain(getattr(value, f.name), language, f.name) for f in fields(value)}
+        plain = {
+            f.name: _plain(getattr(value, f.name), language, f.name)
+            for f in fields(value)
+            if f.name not in NOT_FOR_MODEL
+        }
         if isinstance(value, LeaveBalance):
             plain["days_left"] = value.days_left  # a property, so fields() misses it
         return plain

@@ -12,6 +12,7 @@ import pytest
 
 from app.adapters.hr.interface import (
     AttendanceDay,
+    EmployeeInfo,
     EpfEtfBalance,
     LeaveBalance,
     OTSummary,
@@ -206,3 +207,18 @@ def test_T2_6_logged_in_employee_cannot_ask_about_another(ask: Ask) -> None:
     assert ask(lambda hr: hr.get_attendance(other, NOVEMBER, AS_OF)) == []
     assert ask(lambda hr: hr.get_shift_roster(other, AS_OF, TOMORROW)) == []
     assert ask(lambda hr: hr.get_epf_etf_balance(other)) is None
+
+
+def test_T2_8_get_employee_returns_name_section_company(ask: Ask) -> None:
+    employee = ask(lambda hr: hr.get_employee("EMP0001"))
+
+    assert employee == EmployeeInfo(
+        "EMP0001", "Test Employee 001", "Cutting", "ABC Company (Pvt) Ltd"
+    )
+    assert "Test Employee" not in repr(employee)  # the name never reaches a log
+
+
+def test_T2_8_get_employee_of_another_worker_or_nobody_is_none(ask: Ask) -> None:
+    # The employees table has no row-level security, so the adapter itself must refuse this.
+    assert ask(lambda hr: hr.get_employee("EMP0002")) is None  # EMP0001 is logged in
+    assert ask(lambda hr: hr.get_employee("EMP9999"), "EMP9999") is None

@@ -28,6 +28,15 @@ class PayslipLine:
     amount: Decimal = field(repr=False)
 
 
+# repr=False keeps the name out of logs (T2.8d). Never send it to the model.
+@dataclass(frozen=True)
+class EmployeeInfo:
+    employee_id: str
+    name: str = field(repr=False)
+    section: str
+    company: str
+
+
 @dataclass(frozen=True)
 class Payslip:
     month: date  # the first day of the month
@@ -85,6 +94,10 @@ class EpfEtfBalance:
 
 class HRSystem(Protocol):
     """What the tools need. `month` can be any day in the month that is meant."""
+
+    async def get_employee(self, employee_id: str) -> EmployeeInfo | None:
+        """Name, section and company of the employee, for the payslip card (T2.8d)."""
+        ...
 
     async def get_payslip(self, employee_id: str, month: date) -> Payslip | None:
         """The payslip of one month, or None if there is none or it is not published yet."""

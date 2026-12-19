@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.adapters.hr.interface import (
     AttendanceDay,
+    EmployeeInfo,
     EpfEtfBalance,
     LeaveBalance,
     OTSummary,
@@ -25,12 +26,15 @@ from app.adapters.hr.interface import (
 )
 from app.core.models import (
     Attendance,
+    Company,
+    Employee,
     EpfEtfEntry,
     EpfOpeningBalance,
     EtfOpeningBalance,
     OvertimeRecord,
     PayrollRun,
     RosterEntry,
+    Section,
     Shift,
 )
 from app.core.models import LeaveBalance as LeaveRow
@@ -56,6 +60,19 @@ class PostgresHRSystem:
             who = func.set_config("app.employee_id", self._session_employee_id, True)
             await conn.execute(select(who))
             return (await conn.execute(query)).all()
+
+    async def get_employee(self, employee_id: str) -> EmployeeInfo | None:
+        # The employees table has no row-level security (registration looks people up before
+        # they log in), so this method checks it itself: only the session's own employee.
+        if employee_id != self._session_employee_id:
+            return None
+        rows = await self._rows(
+            select(Employee.employee_id, Employee.full_name, Section.name, Company.name)
+            .join(Section, Employee.section_id == Section.id)
+            .join(Company, Section.company_id == Company.id)
+            .where(Employee.employee_id == employee_id)
+        )
+        return EmployeeInfo(*rows[0]) if rows else None
 
     async def get_payslip(self, employee_id: str, month: date) -> Payslip | None:
         # One row for each line; the month and the totals are repeated on every row.

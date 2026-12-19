@@ -10,12 +10,13 @@ Rules for every tool:
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import date, timedelta
 from decimal import Decimal
 
 from app.adapters.hr.interface import (
     AttendanceDay,
+    EmployeeInfo,
     EpfEtfBalance,
     HRSystem,
     LeaveBalance,
@@ -120,6 +121,16 @@ class DeductionsExplained:
 
 
 @dataclass(frozen=True)
+class PayslipDetails(Payslip):
+    """A payslip with what the payslip card shows around it (T2.8d)."""
+
+    first_day: date  # the pay period: the whole month
+    last_day: date
+    worked_days: int  # attendance days with status "present" in the month; leave is not counted
+    employee: EmployeeInfo  # for the card only: to_model_text leaves it out
+
+
+@dataclass(frozen=True)
 class Roster:
     """The plan from first_day to last_day. Every day is in exactly one of the three lists."""
 
@@ -171,10 +182,10 @@ def _roster_days(when: str | None, clock: Clock) -> tuple[date, date]:
     return day, day
 
 
-async def get_payslip(
-    hr: HRSystem, clock: Clock, employee_id: str, month: str | None = None
+async def _published_payslip(
+    hr: HRSystem, clock: Clock, employee_id: str, month: str | None
 ) -> Payslip:
-    """The payslip of one month: gross, deductions, net and all lines."""
+    """The payslip of one month, or NotAvailable / PayslipNotReady."""
     first_day = _first_day(month, clock)
     payslip = await hr.get_payslip(employee_id, first_day)
     if payslip is None:
@@ -187,11 +198,31 @@ async def get_payslip(
     return payslip
 
 
+async def get_payslip(
+    hr: HRSystem, clock: Clock, employee_id: str, month: str | None = None
+) -> PayslipDetails:
+    """The payslip of one month: gross, deductions, net and all lines, with the pay period, the
+    worked days and who it is for (T2.8d)."""
+    payslip = await _published_payslip(hr, clock, employee_id, month)
+    employee = await hr.get_employee(employee_id)
+    if employee is None:
+        raise NotAvailable
+    last_day = _last_day(payslip.month)
+    days = await hr.get_attendance(employee_id, payslip.month, last_day)
+    return PayslipDetails(
+        **{item.name: getattr(payslip, item.name) for item in fields(Payslip)},
+        first_day=payslip.month,
+        last_day=last_day,
+        worked_days=sum(1 for day in days if day.status == "present"),
+        employee=employee,
+    )
+
+
 async def explain_deductions(
     hr: HRSystem, clock: Clock, employee_id: str, month: str | None = None
 ) -> DeductionsExplained:
     """Why net is lower than gross: every deduction with its amount and reason."""
-    payslip = await get_payslip(hr, clock, employee_id, month)
+    payslip = await _published_payslip(hr, clock, employee_id, month)
     deductions = tuple(
         Deduction(line.code, REASONS.get(line.code, OTHER_REASON), line.amount)
         for line in payslip.lines

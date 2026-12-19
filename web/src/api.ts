@@ -82,20 +82,44 @@ async function call<Field extends string>(
 /** One payslip line, ready to show, e.g. { name: "Salary advance", amount: "LKR 2,000.00" }. */
 export type CardLine = { name: string; amount: string };
 
+// The keys of the card, as lists, so the type and the shape check below cannot drift apart.
+const CARD_TEXTS = [
+  "month", // "2026-11"
+  "language",
+  "month_name", // "November 2026"
+  "company",
+  "address",
+  "first_day", // "1 November 2026"
+  "last_day",
+  "worked_days",
+  "total_earnings",
+  "total_deductions",
+  "net",
+] as const;
+const CARD_LABELS = [
+  "title",
+  "employee_name",
+  "employee_id",
+  "section",
+  "pay_period",
+  "first_day",
+  "last_day",
+  "worked_days",
+  "earnings",
+  "deductions",
+  "amount",
+  "total_earnings",
+  "total_deductions",
+  "net",
+] as const;
+const CARD_EMPLOYEE = ["name", "employee_id", "section"] as const;
+
 /** The payslip card (T2.8). The API builds every text from the HR data, in the worker's language. */
-export type PayslipCard = {
-  month: string; // "2026-11"
-  language: string;
-  month_name: string; // "November 2026"
-  labels: Record<
-    "title" | "earnings" | "deductions" | "gross" | "total_deductions" | "net",
-    string
-  >;
+export type PayslipCard = Record<(typeof CARD_TEXTS)[number], string> & {
+  labels: Record<(typeof CARD_LABELS)[number], string>;
+  employee: Record<(typeof CARD_EMPLOYEE)[number], string>;
   earnings: CardLine[];
   deductions: CardLine[];
-  gross: string;
-  total_deductions: string;
-  net: string;
 };
 
 export type ChatAnswer = { reply: string; payslip?: PayslipCard };
@@ -107,14 +131,16 @@ const isLines = (value: unknown): value is CardLine[] =>
   Array.isArray(value) &&
   value.every((line) => isObject(line) && isText(line.name) && isText(line.amount));
 
+const hasTexts = (value: unknown, keys: readonly string[]) =>
+  isObject(value) && keys.every((key) => isText(value[key]));
+
 /** True only for a complete card. Anything else is left out, so the page never shows half a card. */
 function isPayslipCard(value: unknown): value is PayslipCard {
-  if (!isObject(value) || !isObject(value.labels)) return false;
-  const texts = ["month", "language", "month_name", "gross", "total_deductions", "net"];
-  const labels = ["title", "earnings", "deductions", "gross", "total_deductions", "net"];
   return (
-    texts.every((key) => isText(value[key])) &&
-    labels.every((key) => isText((value.labels as Record<string, unknown>)[key])) &&
+    isObject(value) &&
+    hasTexts(value, CARD_TEXTS) &&
+    hasTexts(value.labels, CARD_LABELS) &&
+    hasTexts(value.employee, CARD_EMPLOYEE) &&
     isLines(value.earnings) &&
     isLines(value.deductions)
   );
