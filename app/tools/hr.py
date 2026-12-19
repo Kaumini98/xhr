@@ -33,9 +33,16 @@ ONE_DAY, ONE_WEEK = timedelta(days=1), timedelta(days=7)
 
 
 class ToolError(Exception):
-    """A tool cannot answer. The message never contains personal data or what was typed."""
+    """A tool cannot answer. The message never contains personal data or what was typed.
+
+    `facts` are what the model may tell the worker, e.g. {"day": "2026-12-20"}: only dates.
+    """
 
     code: str  # the result in the audit log: small letters and "_" only
+
+    def __init__(self, message: str, facts: dict[str, str] | None = None) -> None:
+        super().__init__(message)
+        self.facts = facts or {}
 
 
 class InvalidMonth(ToolError):
@@ -55,8 +62,26 @@ class InvalidDate(ToolError):
 class NotAvailable(ToolError):
     code = "not_available"
 
-    def __init__(self) -> None:
-        super().__init__("not available yet")
+    def __init__(self, facts: dict[str, str] | None = None) -> None:
+        super().__init__("not available yet", facts)
+
+
+class NoRecordOnDay(NotAvailable):
+    """No attendance on a day that has passed, e.g. a Sunday or a day off. Never say "absent"."""
+
+    code = "no_record_day"
+
+    def __init__(self, day: date) -> None:
+        super().__init__({"day": day.isoformat()})
+
+
+class PayslipNotReady(NotAvailable):
+    """This month's payslip is not published yet, but last month's is (T2.7c)."""
+
+    code = "payslip_not_ready"
+
+    def __init__(self, month: date, offer_month: date) -> None:
+        super().__init__({"month": f"{month:%Y-%m}", "offer_month": f"{offer_month:%Y-%m}"})
 
 
 class DataMismatch(ToolError):
@@ -150,8 +175,14 @@ async def get_payslip(
     hr: HRSystem, clock: Clock, employee_id: str, month: str | None = None
 ) -> Payslip:
     """The payslip of one month: gross, deductions, net and all lines."""
-    payslip = await hr.get_payslip(employee_id, _first_day(month, clock))
+    first_day = _first_day(month, clock)
+    payslip = await hr.get_payslip(employee_id, first_day)
     if payslip is None:
+        this_month = today(clock).replace(day=1)
+        last_month = (this_month - ONE_DAY).replace(day=1)
+        # Offer last month's payslip only if it really exists.
+        if first_day == this_month and await hr.get_payslip(employee_id, last_month):
+            raise PayslipNotReady(this_month, last_month)
         raise NotAvailable
     return payslip
 
@@ -210,6 +241,8 @@ async def get_attendance(
         last_day = _last_day(first_day)
     days = await hr.get_attendance(employee_id, first_day, last_day)
     if not days:
+        if day is not None and first_day <= today(clock):
+            raise NoRecordOnDay(first_day)  # a future day has no record *yet*
         raise NotAvailable
     return days
 

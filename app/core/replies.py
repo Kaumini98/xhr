@@ -80,6 +80,29 @@ SAFE_NO_RECORD: Texts = {
     "singlish": "Mata me record eka hoyaganna bari una. HR office eken ahanna.",
 }
 
+# T2.7c: the safe reply for a day without attendance ({day}) and for this month's payslip before it
+# is published ({month}, {offer_month}). Dates stay as 2026-12-20 until T2.9.
+NO_RECORD_DAY: Texts = {
+    "english": "There is no attendance record for {day}. This is normal for a weekend or a day "
+    "off. If you think it is wrong, please ask the HR office.",
+    "sinhala": "{day} දිනට පැමිණීමේ වාර්තාවක් නැහැ. සති අන්තයක හෝ නිවාඩු දිනයක මෙය සාමාන්‍යයි. "
+    "මෙය වැරදි යැයි ඔබ සිතනවා නම්, කරුණාකර HR කාර්යාලයෙන් අහන්න.",
+    "tamil": "{day} அன்று வருகைப் பதிவு இல்லை. வார இறுதி அல்லது விடுமுறை நாளில் இது வழக்கமானது. "
+    "இது தவறு என்று நினைத்தால், தயவுசெய்து HR அலுவலகத்தில் கேளுங்கள்.",
+    "singlish": "{day} dawasata attendance record ekak naha. Weekend ekaka nathnam niwadu "
+    "dawasaka eka sadharanai. Meka waradi kiyala hithenawa nam, HR office eken ahanna.",
+}
+
+PAYSLIP_NOT_READY: Texts = {
+    "english": "Your payslip for {month} is not ready yet. Would you like to see your payslip "
+    "for {offer_month}?",
+    "sinhala": "{month} මාසයේ ඔබේ පඩි පත්‍රය තවම සූදානම් නැහැ. {offer_month} මාසයේ පඩි පත්‍රය බලන්න ඕනෑද?",
+    "tamil": "{month} மாதத்திற்கான உங்கள் சம்பளச் சீட்டு இன்னும் தயாராகவில்லை. {offer_month} "
+    "மாதத்திற்கான சம்பளச் சீட்டைப் பார்க்க விரும்புகிறீர்களா?",
+    "singlish": "Oyage {month} payslip eka thawama ready naha. {offer_month} payslip eka balanna "
+    "onada?",
+}
+
 LANGUAGE_SET: Texts = {
     "english": "Done. I will always reply in English.",
     "sinhala": "හරි. මම හැමවිටම සිංහලෙන් පිළිතුරු දෙන්නම්.",

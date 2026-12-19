@@ -25,7 +25,9 @@ from app.tools.hr import (
     DataMismatch,
     InvalidDate,
     InvalidMonth,
+    NoRecordOnDay,
     NotAvailable,
+    PayslipNotReady,
     Roster,
     explain_deductions,
     get_attendance,
@@ -204,10 +206,31 @@ def test_P2_U1_no_month_means_this_month_in_sri_lanka(tool: Callable[..., Any]) 
         assert hr.asked[0] == (WORKER, expected)
 
 
-def test_P2_U1_payslip_of_this_month_is_not_available_yet() -> None:
+def test_P2_U1_T2_7c_payslip_of_this_month_offers_last_month() -> None:
     for tool in (get_payslip, explain_deductions):
-        with pytest.raises(NotAvailable):
-            use(tool, FakeHR(PAYSLIP))
+        for month in ((), ("2026-12",)):  # no month, or this month
+            with pytest.raises(PayslipNotReady) as error:
+                use(tool, FakeHR(PAYSLIP), *month)
+            assert error.value.facts == {"month": "2026-12", "offer_month": "2026-11"}
+            assert str(error.value) == "not available yet"
+        # Without a November payslip there is nothing to offer.
+        with pytest.raises(NotAvailable) as plain:
+            use(tool, FakeHR())
+        assert plain.value.code == "not_available" and plain.value.facts == {}
+
+
+def test_T2_7c_past_day_without_record_is_no_record_day() -> None:
+    hr = FakeHR()
+    for day in ("2026-12-13", "2026-12-17"):  # a Sunday, and today
+        with pytest.raises(NoRecordOnDay) as error:
+            use(get_attendance, hr, day=day)
+        assert error.value.facts == {"day": day}
+    with pytest.raises(NotAvailable) as future:
+        use(get_attendance, hr, day="2026-12-18")  # tomorrow has no record *yet*
+    assert future.value.code == "not_available"
+    with pytest.raises(NotAvailable) as month:
+        use(get_attendance, hr, "2026-09")  # a whole month: not a day without a record
+    assert month.value.code == "not_available"
 
 
 def test_P2_U1_amounts_are_never_printed() -> None:

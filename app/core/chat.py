@@ -5,6 +5,7 @@ T2.7b: a reply about HR records must have only numbers from the tools, in the ri
 Logging rule: only the kind of message and counts. Never the message, the reply or the language.
 """
 
+import json
 import logging
 from datetime import date
 
@@ -65,7 +66,9 @@ def _checked(turn: Turn, language: Language, day: date) -> str:
     assert turn.reply is not None
     if not turn.results:
         return turn.reply  # no HR records in this turn, e.g. "hi"
-    allowed = allowed_numbers((r.text for r in turn.results if r.error is None), day)
+    # The facts of an error count too (T2.7c), e.g. the month to offer; its hint never does.
+    texts = [r.text if r.error is None else json.dumps(r.data) for r in turn.results if r.data]
+    allowed = allowed_numbers(texts, day)
     if not numbers_match(turn.reply, allowed):
         reason = "numbers"
     elif not matches(turn.reply, language):

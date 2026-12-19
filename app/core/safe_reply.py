@@ -63,6 +63,8 @@ _LABELS: dict[str, tuple[str, str, str, str]] = {
 _NAME_KEYS = ("code", "leave_type", "work_date")
 # Left out: English text from the tool, or a key that adds nothing for the worker.
 _SKIPPED = frozenset({"reason", "line_type"})
+# Error code -> the kind text for it, filled in with the error's facts (T2.7c).
+_GAPS = {"no_record_day": replies.NO_RECORD_DAY, "payslip_not_ready": replies.PAYSLIP_NOT_READY}
 
 
 def _label(key: str, language: Language) -> str:
@@ -106,10 +108,14 @@ def _lines(data: Any, language: Language) -> list[str]:
 
 
 def safe_reply(language: Language, results: list[ToolResult]) -> str:
-    """The facts from every tool that answered, or "no record" if none did."""
+    """The facts from every tool that answered, a kind text for each known gap (T2.7c), or "no
+    record" if there is neither."""
     facts = [
         line for r in results if r.error is None for line in _lines(json.loads(r.text), language)
     ]
-    if not facts:
-        return replies.SAFE_NO_RECORD[language]
-    return "\n".join([replies.SAFE_OPENING[language], *facts])
+    gaps = [
+        _GAPS[r.error][language].format(**r.data) for r in results if r.error in _GAPS and r.data
+    ]
+    if facts:
+        return "\n".join([replies.SAFE_OPENING[language], *facts, *gaps])
+    return "\n".join(gaps) or replies.SAFE_NO_RECORD[language]

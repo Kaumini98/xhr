@@ -122,7 +122,9 @@ def test_T2_7_bad_arguments_go_back_to_the_model_as_a_hint(
 @pytest.mark.parametrize(
     ("name", "arguments", "code"),
     [
-        ("get_payslip", {"month": "2026-12"}, "not_available"),
+        ("get_payslip", {"month": "2026-09"}, "not_available"),
+        ("get_payslip", {"month": "2026-12"}, "payslip_not_ready"),
+        ("get_attendance", {"day": "2026-12-13"}, "no_record_day"),
         ("get_payslip", {"month": "November"}, "invalid_month"),
         ("get_attendance", {"day": "18/12/2026"}, "invalid_date"),
         ("get_payslip_of_Nimal", {}, "unknown_tool"),
@@ -246,9 +248,69 @@ def test_T2_7b_safe_reply_is_logged_without_numbers(
 
 
 def test_T2_7b_tool_error_with_a_guessed_number_gets_no_record_reply(hr_chat: TestClient) -> None:
-    script = [asks("get_payslip", {"month": "2026-12"}), "Your December net pay is 27618.40."]
+    script = [asks("get_payslip", {"month": "2026-09"}), "Your September net pay is 27618.40."]
     use_fake_llm(hr_chat, script)
 
-    reply = hr_chat.post(URL, json={"message": "my December payslip"}).json()["reply"]
+    reply = hr_chat.post(URL, json={"message": "my September payslip"}).json()["reply"]
 
     assert reply == replies.SAFE_NO_RECORD["english"]
+
+
+# T2.7c: kind replies for missing records. Today is Friday 2026-12-18; 2026-12-13 is a Sunday
+# without attendance; December's payslip is not published, November's is.
+
+
+def test_T2_7c_no_record_day_facts_and_hint_reach_the_model(hr_chat: TestClient) -> None:
+    kind = "There is no attendance record for Sunday 13 December (2026-12-13), often a day off."
+    fake = use_fake_llm(hr_chat, [asks("get_attendance", {"day": "2026-12-13"}), kind])
+
+    response = hr_chat.post(URL, json={"message": "Was I at work last Sunday?"})
+
+    assert response.json() == {"reply": kind}  # the day comes from the facts, so it passes
+    result = json.loads(tool_messages(fake, 1)[0]["content"])
+    assert result["error"] == "no_record_day" and result["day"] == "2026-12-13"
+    assert "Never say the worker was absent" in result["hint"]
+
+
+def test_T2_7c_payslip_not_ready_reply_may_name_the_offered_month(hr_chat: TestClient) -> None:
+    offer = "Your 2026-12 payslip is not ready yet. Would you like your 2026-11 payslip?"
+    fake = use_fake_llm(hr_chat, [asks("get_payslip", {}), offer])
+
+    assert hr_chat.post(URL, json={"message": "my payslip"}).json() == {"reply": offer}
+
+    result = json.loads(tool_messages(fake, 1)[0]["content"])
+    assert (result["month"], result["offer_month"]) == ("2026-12", "2026-11")
+    assert "Do not show it before they say yes" in result["hint"]
+
+
+@pytest.mark.parametrize("language", ["english", "sinhala", "tamil", "singlish"])
+@pytest.mark.parametrize(
+    ("call", "texts", "facts"),
+    [
+        (
+            asks("get_attendance", {"day": "2026-12-13"}),
+            replies.NO_RECORD_DAY,
+            {"day": "2026-12-13"},
+        ),
+        (
+            asks("get_payslip", {}),
+            replies.PAYSLIP_NOT_READY,
+            {"month": "2026-12", "offer_month": "2026-11"},
+        ),
+    ],
+    ids=["no-record-day", "payslip-not-ready"],
+)
+def test_T2_7c_safe_reply_uses_the_fixed_wording_in_each_language(
+    hr_chat: TestClient,
+    language: str,
+    call: LLMReply,
+    texts: dict[str, str],
+    facts: dict[str, str],
+) -> None:
+    assert hr_chat.post(URL, json={"message": f"language {language}"}).status_code == 200
+    # A guessed amount fails the number check, so the worker gets the fixed text.
+    use_fake_llm(hr_chat, [call, "You were absent and lost 1,000."])
+
+    reply = hr_chat.post(URL, json={"message": "?"}).json()["reply"]
+
+    assert reply == texts[language].format(**facts)

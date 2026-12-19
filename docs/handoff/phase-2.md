@@ -37,10 +37,14 @@ The numbers were right (November payslip, December OT "so far", leave balance). 
 | A Singlish question ("mage leave kiyada thiyenne?") got an English reply ("2026 wage leave balance…"). The language was detected right, but the model forgot it after the English tool results and read "mage" as "wage" | T2.7b: a language reminder after the tool results, prompt `system_v4`, and a language check that sends the safe reply |
 | Amounts show without "LKR" and without thousands separators (43042.42, 0). The safe reply of T2.7b has the same plain amounts, and shows codes such as "advance" and "annual" as they are | T2.9 |
 | The chat page shows line breaks and lists on one line ("- item - item"). The safe reply of T2.7b uses one line per fact, so it needs this too | T2.8 |
-| Handoff wordings: say "no record" for a day without one, and offer last month's payslip when this month's is not published | T2.7c |
+| Handoff wordings: say "no record" for a day without one, and offer last month's payslip when this month's is not published | Done in T2.7c: the tool errors `no_record_day` and `payslip_not_ready` carry the day or months, a hint tells the model what to say, and the safe reply has fixed texts in four languages |
+| "8% of your basic pay" passed the number check because 8 was in the tool data, so an invented "10%" could pass too if a 10 was somewhere in the data | Done in T2.7c: rates (%, x, times) are allowed only from the pay rules of decision 0010 (8%, 12%, 3%, 1.5x) |
 
 **Number check (T2.7b).** In a turn that used a tool, every number in the reply must be in the results of
 the tools that answered (or be today's date). Otherwise the worker gets a safe reply built from the tool
 data. Check in T2.10 how often the real model fails this check: each failure is a plainer reply.
+Also check in T2.10 that the real model offers last month's payslip and waits for "yes", and never
+calls a day without a record "absent" (the code cannot check words, only numbers and language).
+When a pay rule changes, update `RULE_RATES` in [app/core/number_check.py](../../app/core/number_check.py).
 Sinhala and Tamil labels of the safe reply ([app/core/safe_reply.py](../../app/core/safe_reply.py)) still
 need a check by someone who reads the language.

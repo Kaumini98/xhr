@@ -55,6 +55,29 @@ def test_T2_7b_numbers_from_an_error_are_not_allowed() -> None:
     assert not numbers_match("Your net pay was 26406.43.", allowed_numbers([], TODAY))
 
 
+# Tool data with a 10 (the 10th of December) and a 2: a plain 10 or 2 is allowed, a rate is not.
+WITH_TEN = allowed_numbers(['{"work_date": "2026-12-10", "taken_days": 2}'], TODAY)
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        ("EPF is 8% of your basic pay.", True),
+        ("Your employer pays 12% to EPF and 3 % to ETF.", True),
+        ("EPF is 8 percent of your basic.", True),
+        ("OT is paid at 1.5x the hourly rate.", True),
+        ("OT is paid at 1.5 times the hourly rate.", True),
+        ("On 10 December you took 2 days.", True),  # plain numbers from the data
+        ("10% of your basic pay was cut.", False),
+        ("10 percent of your basic pay was cut.", False),
+        ("OT is paid at 2x the hourly rate.", False),
+        ("1.5% was cut.", False),
+    ],
+)
+def test_T2_7c_only_rule_percentages_are_allowed(reply: str, expected: bool) -> None:
+    assert numbers_match(reply, WITH_TEN) is expected
+
+
 @pytest.mark.parametrize(
     ("reply", "language", "expected"),
     [

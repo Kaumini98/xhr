@@ -35,6 +35,12 @@ HINTS = {
     "in your rules. If it is not clear which day the worker means, ask.",
     "not_available": "There is no record for this yet. Say so. Do not guess any number. The "
     "worker can ask the HR office.",
+    # T2.7c. The facts next to the hint have the day or the months.
+    "no_record_day": "There is no attendance record for this day. Say so kindly: this is normal "
+    "for a weekend or a day off. Never say the worker was absent. If they think it is wrong, they "
+    "can ask the HR office.",
+    "payslip_not_ready": "This payslip is not published yet. Say so, and ask if the worker wants "
+    "the payslip of offer_month. Do not show it before they say yes.",
     "data_mismatch": "The deductions on this payslip do not add up. Do not explain them and give "
     "no amounts. Say that the HR office must check this payslip.",
     "bad_arguments": "Use only the arguments in the tool list. The tools answer only about the "
@@ -56,7 +62,7 @@ REMINDER = (
 @dataclass(frozen=True)
 class ToolResult:
     name: str
-    data: Any = field(repr=False)  # the tool's answer, or None if it gave an error
+    data: Any = field(repr=False)  # the tool's answer; for an error its facts, or None
     error: str | None  # the error code, or None
     text: str = field(repr=False)  # exactly what the model saw
 
@@ -76,8 +82,9 @@ async def _result(run: RunTool, call: ToolCall) -> ToolResult:
         raise  # the login ran out: no reply from the model can help
     except ToolError as error:
         logger.info("tool refused code=%s", error.code)
-        text = json.dumps({"error": error.code, "hint": HINTS.get(error.code, OTHER_HINT)})
-        return ToolResult(call.name, None, error.code, text)
+        hint = HINTS.get(error.code, OTHER_HINT)
+        text = json.dumps({"error": error.code, "hint": hint, **error.facts})
+        return ToolResult(call.name, error.facts or None, error.code, text)
 
 
 async def run_turn(
