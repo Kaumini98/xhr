@@ -168,3 +168,87 @@ def test_T2_7_tool_data_is_never_logged_or_remembered(
     remembered = fake.calls[-1][0]
     assert [message["role"] for message in remembered] == ["user", "assistant", "user"]
     assert "2401.60" not in str(remembered)
+
+
+# T2.7b: the number check and the reply language. November of EMP0001 in ROWS: OT 3.5 hours and
+# 788.03; deductions advance 2000 and EPF 2401.60.
+
+
+def test_P2_E1_singlish_ot_question_gets_exact_hours_and_amount_in_singlish(
+    hr_chat: TestClient,
+) -> None:
+    reply = "Oyage November OT paya 3.5 yi, mudala 788.03 yi."
+    fake = use_fake_llm(hr_chat, [asks("get_ot_summary", {"month": "2026-11"}), reply])
+
+    response = hr_chat.post(URL, json={"message": "mage November OT kiyada?"})
+
+    assert response.json() == {"reply": reply}
+    # After the tool results, the last thing the model reads is the language.
+    last = fake.calls[1][0][-1]
+    assert last["role"] == "system" and "Write your reply in Singlish" in last["content"]
+    assert fake.prompts[1].text.splitlines()[0].endswith("Reply in Singlish.")
+
+
+def test_P2_E1_english_reply_to_singlish_question_becomes_safe_singlish_reply(
+    hr_chat: TestClient,
+) -> None:
+    english = "Your November OT is 3.5 hours, 788.03."
+    use_fake_llm(hr_chat, [asks("get_ot_summary", {"month": "2026-11"}), english])
+
+    reply = hr_chat.post(URL, json={"message": "mage November OT kiyada?"}).json()["reply"]
+
+    assert reply.startswith(replies.SAFE_OPENING["singlish"])
+    assert "Paya: 3.5" in reply and "Mudala: 788.03" in reply
+
+
+def test_P2_E2_why_was_2000_cut_lists_the_real_deduction_lines(hr_chat: TestClient) -> None:
+    reply = "In November 2,000 was cut to repay your salary advance, and 2401.60 for your EPF."
+    script = [asks("explain_deductions", {"month": "2026-11"}), reply]
+    use_fake_llm(hr_chat, script)
+
+    response = hr_chat.post(URL, json={"message": "why was 2,000 cut?"})
+
+    assert response.json() == {"reply": reply}
+
+
+def test_P2_E2_invented_deduction_becomes_safe_reply_with_real_lines(
+    hr_chat: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    invented = "2,000 was cut: 1,500 for meals and 500 for welfare."
+    use_fake_llm(hr_chat, [asks("explain_deductions", {"month": "2026-11"}), invented])
+
+    reply = hr_chat.post(URL, json={"message": "why was 2,000 cut?"}).json()["reply"]
+
+    assert reply.splitlines() == [
+        replies.SAFE_OPENING["english"],
+        "Month: 2026-11-01",
+        "Gross pay: 30808.03",
+        "Net pay: 26406.43",
+        "Deductions:",
+        "- advance: 2000.00",
+        "- epf employee: 2401.60",
+    ]
+    assert "1,500" not in reply
+
+
+def test_T2_7b_safe_reply_is_logged_without_numbers(
+    hr_chat: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    use_fake_llm(hr_chat, [asks("get_ot_summary", {"month": "2026-11"}), "About 788 for 4 hours."])
+
+    hr_chat.post(URL, json={"message": "My OT in November?"})
+
+    assert "chat kind=safe_reply reason=numbers" in caplog.text
+    for private in ("788", "3.5", "About"):
+        assert private not in caplog.text
+
+
+def test_T2_7b_tool_error_with_a_guessed_number_gets_no_record_reply(hr_chat: TestClient) -> None:
+    script = [asks("get_payslip", {"month": "2026-12"}), "Your December net pay is 27618.40."]
+    use_fake_llm(hr_chat, script)
+
+    reply = hr_chat.post(URL, json={"message": "my December payslip"}).json()["reply"]
+
+    assert reply == replies.SAFE_NO_RECORD["english"]

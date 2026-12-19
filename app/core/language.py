@@ -61,6 +61,25 @@ def detect(text: str) -> Language | None:
     return "english" if len([w for w in latin if w not in SHARED_WORDS]) >= 2 else None
 
 
+def matches(reply: str, language: Language) -> bool:
+    """Is the reply written in `language`? A rough check for replies about HR records (T2.7b).
+
+    Replies mix in words such as "OT", "leave" and "LKR", so a Singlish reply only needs one
+    Singlish word. A reply without any, like "2026 wage leave balance", is clearly not Singlish.
+    """
+    text = reply.lower()
+    has_sinhala, has_tamil = bool(SINHALA.search(text)), bool(TAMIL.search(text))
+    if language == "sinhala":
+        return has_sinhala
+    if language == "tamil":
+        return has_tamil
+    if language == "singlish":
+        words = LATIN.findall(text)
+        singlish = any(w in SINGLISH_WORDS or SINGLISH_ENDING.search(w) for w in words)
+        return singlish and not (has_sinhala or has_tamil)
+    return detect(reply) in ("english", None)
+
+
 def reply_language(chosen: Language | None, message: str, history: list[Message]) -> Language:
     """The worker's choice, else this message, else the last clear one before it, else English."""
     if chosen is not None:

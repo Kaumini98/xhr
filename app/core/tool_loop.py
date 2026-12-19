@@ -10,6 +10,7 @@ Logging rule: only step counts and result codes. Never arguments, results or rep
 import json
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 from app.core.llm import ChatModel, LLMReply, Message, ToolCall
@@ -43,15 +44,40 @@ HINTS = {
 OTHER_HINT = "The tool could not answer. Do not guess. The worker can ask the HR office."
 
 
-async def _result(run: RunTool, call: ToolCall) -> str:
-    """The tool's answer as text for the model, or the error code with a hint."""
+# Sent after the tool results, so it is the last thing the model reads (T2.7b). The results are
+# English JSON, and without this the model tended to answer in English.
+REMINDER = (
+    "Write your reply in {language}, even though the tool results are in English. "
+    "Singlish means Sinhala written in English letters."
+)
+
+
+# repr=False: the data and the text have pay amounts. Never log them.
+@dataclass(frozen=True)
+class ToolResult:
+    name: str
+    data: Any = field(repr=False)  # the tool's answer, or None if it gave an error
+    error: str | None  # the error code, or None
+    text: str = field(repr=False)  # exactly what the model saw
+
+
+@dataclass(frozen=True)
+class Turn:
+    reply: str | None = field(repr=False)  # None: the model still wanted tools after MAX_STEPS
+    results: list[ToolResult]
+
+
+async def _result(run: RunTool, call: ToolCall) -> ToolResult:
+    """The tool's answer, or the error code with a hint for the model."""
     try:
-        return to_model_text(await run(call.name, call.arguments))
+        data = await run(call.name, call.arguments)
+        return ToolResult(call.name, data, None, to_model_text(data))
     except NotVerified:
         raise  # the login ran out: no reply from the model can help
     except ToolError as error:
         logger.info("tool refused code=%s", error.code)
-        return json.dumps({"error": error.code, "hint": HINTS.get(error.code, OTHER_HINT)})
+        text = json.dumps({"error": error.code, "hint": HINTS.get(error.code, OTHER_HINT)})
+        return ToolResult(call.name, None, error.code, text)
 
 
 async def run_turn(
@@ -60,21 +86,28 @@ async def run_turn(
     messages: list[Message],
     run: RunTool,
     on_reply: OnReply,
-) -> str | None:
-    """The model's final reply, or None if it still wanted tools after MAX_STEPS calls.
+    language: str,
+) -> Turn:
+    """The model's final reply and the tool results it saw. `language` is its name for the model.
 
     Raises LLMError if the model fails, and NotVerified if the login ran out.
     """
     messages = list(messages)  # tool messages are only for this turn, never remembered
+    results: list[ToolResult] = []
+    reminder: Message = {"role": "system", "content": REMINDER.format(language=language)}
     for step in range(1, MAX_STEPS + 1):
         reply = await model.chat(messages, TOOL_SPECS, prompt=prompt)
         await on_reply(reply)  # every call costs money, also one that asks for tools
         if not reply.tool_calls:
             logger.info("tools done steps=%d", step)
-            return reply.content
+            return Turn(reply.content, results)
+        if messages[-1] == reminder:
+            messages.pop()  # one reminder, always at the end
         messages.append(reply.as_message())
         for call in reply.tool_calls:
-            content = await _result(run, call)
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
+            result = await _result(run, call)
+            results.append(result)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result.text})
+        messages.append(reminder)
     logger.warning("tools stopped steps=%d", MAX_STEPS)
-    return None
+    return Turn(None, results)

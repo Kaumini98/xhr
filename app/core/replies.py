@@ -64,6 +64,22 @@ TOO_MANY_STEPS: Texts = {
     "nathnam HR office eken ahanna.",
 }
 
+# The safe reply (T2.7b): the model's reply had a number not in the tool data, or the wrong
+# language. SAFE_OPENING comes before the facts from the tools; SAFE_NO_RECORD if there are none.
+SAFE_OPENING: Texts = {
+    "english": "Here is exactly what your records show:",
+    "sinhala": "ඔබේ වාර්තාවල හරියටම තියෙන්නේ මෙයයි:",
+    "tamil": "உங்கள் பதிவுகளில் சரியாக உள்ளவை இவை:",
+    "singlish": "Oyage records wala hariyatama thiyenne meka:",
+}
+
+SAFE_NO_RECORD: Texts = {
+    "english": "I could not find this record. Please ask the HR office.",
+    "sinhala": "මට මේ වාර්තාව සොයාගන්න බැරි වුණා. කරුණාකර HR කාර්යාලයෙන් අහන්න.",
+    "tamil": "இந்தப் பதிவைக் கண்டுபிடிக்க முடியவில்லை. தயவுசெய்து HR அலுவலகத்தில் கேளுங்கள்.",
+    "singlish": "Mata me record eka hoyaganna bari una. HR office eken ahanna.",
+}
+
 LANGUAGE_SET: Texts = {
     "english": "Done. I will always reply in English.",
     "sinhala": "හරි. මම හැමවිටම සිංහලෙන් පිළිතුරු දෙන්නම්.",

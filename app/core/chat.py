@@ -1,10 +1,12 @@
 """Answers one chat message: a command ("reset", "help", "language") or a reply from the model.
 
 T1.6: commands and memory. T1.5: replies in the worker's language. T2.7: the HR tools.
+T2.7b: a reply about HR records must have only numbers from the tools, in the right language.
 Logging rule: only the kind of message and counts. Never the message, the reply or the language.
 """
 
 import logging
+from datetime import date
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -16,13 +18,16 @@ from app.core.language import (
     Language,
     choose_language,
     chosen_language,
+    matches,
     reply_language,
 )
 from app.core.llm import ChatModel, LLMError, LLMReply
 from app.core.memory import ConversationMemory
+from app.core.number_check import allowed_numbers, numbers_match
 from app.core.prompts import SYSTEM_PROMPT
+from app.core.safe_reply import safe_reply
 from app.core.sessions import Session, SessionStore
-from app.core.tool_loop import run_turn
+from app.core.tool_loop import Turn, run_turn
 from app.tools.access import NotVerified, run_tool
 
 logger = logging.getLogger("app.chat")
@@ -53,6 +58,22 @@ async def _log_cost(sessions: SessionStore, session: Session, reply: LLMReply) -
     if reply.cost_lkr is not None:
         total = f"{await sessions.add_cost(session, reply.cost_lkr):.4f}"
     logger.info("chat cost session=%s session_cost_lkr=%s", session.ref, total)
+
+
+def _checked(turn: Turn, language: Language, day: date) -> str:
+    """The model's reply, or the safe reply if it used tools and a check fails (T2.7b)."""
+    assert turn.reply is not None
+    if not turn.results:
+        return turn.reply  # no HR records in this turn, e.g. "hi"
+    allowed = allowed_numbers((r.text for r in turn.results if r.error is None), day)
+    if not numbers_match(turn.reply, allowed):
+        reason = "numbers"
+    elif not matches(turn.reply, language):
+        reason = "language"
+    else:
+        return turn.reply
+    logger.info("chat kind=safe_reply reason=%s", reason)
+    return safe_reply(language, turn.results)
 
 
 async def answer(
@@ -97,12 +118,13 @@ async def answer(
 
     try:
         messages = [*history, {"role": "user", "content": message}]
-        reply = await run_turn(model, prompt, messages, run, log_cost)
-        if reply is None:
+        turn = await run_turn(model, prompt, messages, run, log_cost, replies.NAMES[language])
+        if turn.reply is None:
             logger.info("chat kind=too_many_steps")
             return replies.TOO_MANY_STEPS[language]  # not remembered: nothing was answered
-        if not reply.strip():
+        if not turn.reply.strip():
             raise LLMError("empty_reply")
+        reply = _checked(turn, language, today(clock))
     except LLMError as error:
         logger.warning("chat kind=failed reason=%s", error.reason)
         raise HTTPException(503, replies.NO_ANSWER[language]) from None
