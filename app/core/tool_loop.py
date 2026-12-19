@@ -13,6 +13,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.core import replies
+from app.core.formats import fact
+from app.core.language import Language
 from app.core.llm import ChatModel, LLMReply, Message, ToolCall
 from app.core.prompts import SystemPrompt
 from app.tools.access import TOOL_SPECS, NotVerified
@@ -73,18 +76,21 @@ class Turn:
     results: list[ToolResult]
 
 
-async def _result(run: RunTool, call: ToolCall) -> ToolResult:
-    """The tool's answer, or the error code with a hint for the model."""
+async def _result(run: RunTool, call: ToolCall, language: Language) -> ToolResult:
+    """The tool's answer, or the error code with a hint for the model. Both are shown in the
+    worker's language (T2.9): "LKR 2,000.00", "December 2026"."""
     try:
         data = await run(call.name, call.arguments)
-        return ToolResult(call.name, data, None, to_model_text(data))
+        return ToolResult(call.name, data, None, to_model_text(data, language))
     except NotVerified:
         raise  # the login ran out: no reply from the model can help
     except ToolError as error:
         logger.info("tool refused code=%s", error.code)
+        facts = {key: fact(key, value, language) for key, value in error.facts.items()}
         hint = HINTS.get(error.code, OTHER_HINT)
-        text = json.dumps({"error": error.code, "hint": hint, **error.facts})
-        return ToolResult(call.name, error.facts or None, error.code, text)
+        # ensure_ascii=False: "ස" would put digits that are not in the data into the text.
+        text = json.dumps({"error": error.code, "hint": hint, **facts}, ensure_ascii=False)
+        return ToolResult(call.name, facts or None, error.code, text)
 
 
 async def run_turn(
@@ -93,15 +99,16 @@ async def run_turn(
     messages: list[Message],
     run: RunTool,
     on_reply: OnReply,
-    language: str,
+    language: Language,
 ) -> Turn:
-    """The model's final reply and the tool results it saw. `language` is its name for the model.
+    """The model's final reply and the tool results it saw, in the worker's `language`.
 
     Raises LLMError if the model fails, and NotVerified if the login ran out.
     """
     messages = list(messages)  # tool messages are only for this turn, never remembered
     results: list[ToolResult] = []
-    reminder: Message = {"role": "system", "content": REMINDER.format(language=language)}
+    name = replies.NAMES[language]
+    reminder: Message = {"role": "system", "content": REMINDER.format(language=name)}
     for step in range(1, MAX_STEPS + 1):
         reply = await model.chat(messages, TOOL_SPECS, prompt=prompt)
         await on_reply(reply)  # every call costs money, also one that asks for tools
@@ -112,7 +119,7 @@ async def run_turn(
             messages.pop()  # one reminder, always at the end
         messages.append(reply.as_message())
         for call in reply.tool_calls:
-            result = await _result(run, call)
+            result = await _result(run, call, language)
             results.append(result)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result.text})
         messages.append(reminder)

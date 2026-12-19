@@ -67,7 +67,11 @@ def _checked(turn: Turn, language: Language, day: date) -> str:
     if not turn.results:
         return turn.reply  # no HR records in this turn, e.g. "hi"
     # The facts of an error count too (T2.7c), e.g. the month to offer; its hint never does.
-    texts = [r.text if r.error is None else json.dumps(r.data) for r in turn.results if r.data]
+    texts = [
+        r.text if r.error is None else json.dumps(r.data, ensure_ascii=False)
+        for r in turn.results
+        if r.data
+    ]
     allowed = allowed_numbers(texts, day)
     if not numbers_match(turn.reply, allowed):
         reason = "numbers"
@@ -121,7 +125,7 @@ async def answer(
 
     try:
         messages = [*history, {"role": "user", "content": message}]
-        turn = await run_turn(model, prompt, messages, run, log_cost, replies.NAMES[language])
+        turn = await run_turn(model, prompt, messages, run, log_cost, language)
         if turn.reply is None:
             logger.info("chat kind=too_many_steps")
             return replies.TOO_MANY_STEPS[language]  # not remembered: nothing was answered

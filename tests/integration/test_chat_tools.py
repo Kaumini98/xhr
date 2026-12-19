@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 
 from app.core import replies
 from app.core.config import Settings
+from app.core.formats import fact
+from app.core.language import Language
 from app.core.llm import FakeLLM, LLMReply, ToolCall
 from app.core.tool_loop import MAX_STEPS
 from app.tools.access import TOOL_SPECS, TOOLS
@@ -91,7 +93,7 @@ def test_T2_7_tool_result_reaches_the_model_exactly(hr_chat: TestClient, db: Set
     assert sent[1]["role"] == "assistant"
     assert sent[1]["tool_calls"][0]["function"]["name"] == "get_ot_summary"
     result = json.loads(tool_messages(fake, 1)[0]["content"])
-    assert result["amount"] == "788.03"  # text, so no digit can change
+    assert result["amount"] == "LKR 788.03"  # text, so no digit can change (T2.9: with LKR)
     assert Decimal(result["hours"]) == Decimal("3.5")
     assert audit(db) == [("EMP0001", "get_ot_summary", "ok")]
 
@@ -164,12 +166,13 @@ def test_T2_7_tool_data_is_never_logged_or_remembered(
     hr_chat.post(URL, json={"message": "why was money cut?"})
     hr_chat.post(URL, json={"message": "thanks"})
 
-    assert "2401.60" in tool_messages(fake, 1)[0]["content"]
-    assert "2401.60" not in caplog.text and "2000" not in caplog.text
+    assert "LKR 2,401.60" in tool_messages(fake, 1)[0]["content"]
+    for amount in ("2401.60", "2,401.60", "2000", "2,000"):
+        assert amount not in caplog.text
     assert "tools done steps=2" in caplog.text
     remembered = fake.calls[-1][0]
     assert [message["role"] for message in remembered] == ["user", "assistant", "user"]
-    assert "2401.60" not in str(remembered)
+    assert "2,401.60" not in str(remembered)
 
 
 # T2.7b: the number check and the reply language. November of EMP0001 in ROWS: OT 3.5 hours and
@@ -200,7 +203,7 @@ def test_P2_E1_english_reply_to_singlish_question_becomes_safe_singlish_reply(
     reply = hr_chat.post(URL, json={"message": "mage November OT kiyada?"}).json()["reply"]
 
     assert reply.startswith(replies.SAFE_OPENING["singlish"])
-    assert "Paya: 3.5" in reply and "Mudala: 788.03" in reply
+    assert "Paya: 3.5" in reply and "Mudala: LKR 788.03" in reply
 
 
 def test_P2_E2_why_was_2000_cut_lists_the_real_deduction_lines(hr_chat: TestClient) -> None:
@@ -224,12 +227,12 @@ def test_P2_E2_invented_deduction_becomes_safe_reply_with_real_lines(
 
     assert reply.splitlines() == [
         replies.SAFE_OPENING["english"],
-        "Month: 2026-11-01",
-        "Gross pay: 30808.03",
-        "Net pay: 26406.43",
+        "Month: November 2026",
+        "Gross pay: LKR 30,808.03",
+        "Net pay: LKR 26,406.43",
         "Deductions:",
-        "- advance: 2000.00",
-        "- epf employee: 2401.60",
+        "- Salary advance: LKR 2,000.00",
+        "- EPF (your share): LKR 2,401.60",
     ]
     assert "1,500" not in reply
 
@@ -261,25 +264,25 @@ def test_T2_7b_tool_error_with_a_guessed_number_gets_no_record_reply(hr_chat: Te
 
 
 def test_T2_7c_no_record_day_facts_and_hint_reach_the_model(hr_chat: TestClient) -> None:
-    kind = "There is no attendance record for Sunday 13 December (2026-12-13), often a day off."
+    kind = "There is no attendance record for Sunday, 13 December 2026. It is often a day off."
     fake = use_fake_llm(hr_chat, [asks("get_attendance", {"day": "2026-12-13"}), kind])
 
     response = hr_chat.post(URL, json={"message": "Was I at work last Sunday?"})
 
     assert response.json() == {"reply": kind}  # the day comes from the facts, so it passes
     result = json.loads(tool_messages(fake, 1)[0]["content"])
-    assert result["error"] == "no_record_day" and result["day"] == "2026-12-13"
+    assert result["error"] == "no_record_day" and result["day"] == "13 December 2026"
     assert "Never say the worker was absent" in result["hint"]
 
 
 def test_T2_7c_payslip_not_ready_reply_may_name_the_offered_month(hr_chat: TestClient) -> None:
-    offer = "Your 2026-12 payslip is not ready yet. Would you like your 2026-11 payslip?"
+    offer = "Your December 2026 payslip is not ready yet. Would you like the November 2026 one?"
     fake = use_fake_llm(hr_chat, [asks("get_payslip", {}), offer])
 
     assert hr_chat.post(URL, json={"message": "my payslip"}).json() == {"reply": offer}
 
     result = json.loads(tool_messages(fake, 1)[0]["content"])
-    assert (result["month"], result["offer_month"]) == ("2026-12", "2026-11")
+    assert (result["month"], result["offer_month"]) == ("December 2026", "November 2026")
     assert "Do not show it before they say yes" in result["hint"]
 
 
@@ -302,7 +305,7 @@ def test_T2_7c_payslip_not_ready_reply_may_name_the_offered_month(hr_chat: TestC
 )
 def test_T2_7c_safe_reply_uses_the_fixed_wording_in_each_language(
     hr_chat: TestClient,
-    language: str,
+    language: Language,
     call: LLMReply,
     texts: dict[str, str],
     facts: dict[str, str],
@@ -313,4 +316,5 @@ def test_T2_7c_safe_reply_uses_the_fixed_wording_in_each_language(
 
     reply = hr_chat.post(URL, json={"message": "?"}).json()["reply"]
 
-    assert reply == texts[language].format(**facts)
+    shown = {key: fact(key, value, language) for key, value in facts.items()}  # T2.9
+    assert reply == texts[language].format(**shown)

@@ -51,8 +51,8 @@ def test_T1_9_version_is_logged_without_content(caplog: pytest.LogCaptureFixture
 
     lines = [r.getMessage() for r in caplog.records if r.name == "app.llm"]
     assert [line.split(" provider=")[0] for line in lines] == [
-        "llm ok prompt_version=system_v4",
-        "llm failed prompt_version=system_v4",
+        "llm ok prompt_version=system_v5",
+        "llm failed prompt_version=system_v5",
     ]
     prompt_lines = [line for line in SYSTEM_PROMPT.text.splitlines() if line]
     for private in (SECRET_TEXT, REPLY_TEXT, *prompt_lines):
@@ -108,7 +108,7 @@ def test_T1_5_language_is_filled_in_and_version_stays() -> None:
     assert prompt.text.endswith("Reply in Singlish.")
     assert "Today in Sri Lanka is 2026-12-18 (Friday)." in prompt.text
     assert "{" not in prompt.text
-    assert prompt.version == "system_v4"
+    assert prompt.version == "system_v5"
 
 
 def test_T2_7_v1_and_v2_are_kept() -> None:
@@ -122,3 +122,13 @@ def test_T2_7b_v4_names_the_language_first_and_explains_mage() -> None:
     assert text.splitlines()[0].endswith("Reply in Singlish.")
     assert '"mage" is never the English word "wage"' in " ".join(text.split())
     assert "Tool results are in English" in text
+
+
+def test_T2_9_v5_asks_to_copy_amounts_and_dates_as_shown() -> None:
+    old, new = load_prompt("system_v4").text, SYSTEM_PROMPT.text
+
+    added = [line for line in new.splitlines() if line not in old.splitlines()]
+    assert len(added) == 2  # v5 is v4 plus this one rule
+    rule = " ".join(" ".join(added).split())
+    assert rule.startswith("- Write amounts, days and months exactly as the tool writes them")
+    assert "LKR 43,042.42, 18 December 2026 or November 2026" in rule

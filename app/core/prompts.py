@@ -1,7 +1,7 @@
 """The rules XHR sends to the model before every conversation (T1.9).
 
 Each version is one file in app/prompts/, and the whole file is sent. The file name is the
-version in the logs, so never edit a merged prompt: add system_v5.md and change SYSTEM_PROMPT.
+version in the logs, so never edit a merged prompt: add system_v6.md and change SYSTEM_PROMPT.
 """
 
 from dataclasses import dataclass, field, replace
@@ -35,4 +35,4 @@ def load_prompt(version: str, folder: Path = PROMPT_FOLDER) -> SystemPrompt:
 
 
 # Read once, when the API starts: without its rules XHR must not start.
-SYSTEM_PROMPT = load_prompt("system_v4")
+SYSTEM_PROMPT = load_prompt("system_v5")

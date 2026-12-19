@@ -114,10 +114,33 @@ def test_T2_7b_safe_reply_shows_lists_and_skips_empty_ones() -> None:
 
     assert lines == [
         replies.SAFE_OPENING["sinhala"],
-        "- annual: හිමි දින 14, ගත් දින 14, ඉතිරි දින 0",
+        "- වාර්ෂික නිවාඩු: හිමි දින 14, ගත් දින 14, ඉතිරි දින 0",  # T2.9: code name
         "සිට: 2026-12-20",
         "දක්වා: 2026-12-20",
         "නිවාඩු දින:",
         "- 2026-12-20",
     ]
     assert numbers_match("\n".join(lines), allowed_numbers([leave, roster], TODAY))
+
+
+def test_T2_9_number_check_accepts_lkr_and_formatted_dates() -> None:
+    # Tool text as the model sees it since T2.9, here in Sinhala.
+    shown = '{"month": "2026 නොවැම්බර්", "net": "LKR 43,042.42", "work_date": "2026 දෙසැම්බර් 16"}'
+    allowed = allowed_numbers([shown], TODAY)
+
+    assert numbers_match("ඔබේ 2026 නොවැම්බර් ශුද්ධ වැටුප LKR 43,042.42 යි.", allowed)
+    assert numbers_match("Net pay: LKR 43042.42, on 16 December 2026.", allowed)
+    assert not numbers_match("ශුද්ධ වැටුප LKR 43,042 යි.", allowed)  # rounded
+    assert not numbers_match("2026 නොවැම්බර් 30", allowed)  # a day that is not in the data
+
+
+def test_T2_9_safe_reply_names_codes_and_keeps_the_day_of_a_leave() -> None:
+    attendance = (
+        '[{"work_date": "15 December 2026", "status": "leave", "leave_type": "sick", '
+        '"check_in": null, "check_out": null}]'
+    )
+    results = [ToolResult("get_attendance", [], None, attendance)]
+
+    assert safe_reply("english", results).splitlines()[1:] == [
+        "- 15 December 2026: status On leave, type Sick leave"
+    ]

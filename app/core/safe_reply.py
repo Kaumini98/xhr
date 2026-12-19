@@ -5,12 +5,12 @@ tool results, or is in the wrong language. It is plain on purpose: one line per 
 number copied from the tool result text that the model saw.
 
     Here is exactly what your records show:
-    Month: 2026-11-01
-    Net pay: 26406.43
+    Month: November 2026
+    Net pay: LKR 26,406.43
     Deductions:
-    - advance: 2000.00
+    - Salary advance: LKR 2,000.00
 
-Amounts have no "LKR" or commas yet (T2.9). Codes such as "advance" or "annual" stay as they are.
+Amounts and dates come already shown from the tool text (T2.9); codes get their name here.
 When you change a label, change all four, and let someone who reads the language check it.
 """
 
@@ -18,6 +18,7 @@ import json
 from typing import Any
 
 from app.core import replies
+from app.core.formats import code_name
 from app.core.language import Language
 from app.core.tool_loop import ToolResult
 
@@ -37,6 +38,7 @@ _LABELS: dict[str, tuple[str, str, str, str]] = {
     "taken_days": ("days taken", "ගත් දින", "எடுத்த நாட்கள்", "gaththa dawas"),
     "days_left": ("days left", "ඉතිරි දින", "மீதமுள்ள நாட்கள்", "ithuru dawas"),
     "status": ("status", "තත්ත්වය", "நிலை", "thathwaya"),
+    "leave_type": ("type", "වර්ගය", "வகை", "wargaya"),
     "check_in": ("in", "පැමිණි වේලාව", "வருகை நேரம்", "awa welawa"),
     "check_out": ("out", "පිටවූ වේලාව", "வெளியேறிய நேரம்", "giya welawa"),
     "first_day": ("From", "සිට", "முதல்", "Sita"),
@@ -59,8 +61,10 @@ _LABELS: dict[str, tuple[str, str, str, str]] = {
         "Ganan kale me masaya dakwa",
     ),
 }
-# In a list, the item is named by the first of these keys that it has, e.g. "- advance: 2000.00".
-_NAME_KEYS = ("code", "leave_type", "work_date")
+# In a list, the item is named by the first of these keys that it has, e.g. "- Meals: LKR 500.00".
+_NAME_KEYS = ("code", "work_date", "leave_type")
+# Values that are codes, shown by their name in the worker's language (T2.9).
+_CODE_KEYS = frozenset({"code", "leave_type", "status"})
 # Left out: English text from the tool, or a key that adds nothing for the worker.
 _SKIPPED = frozenset({"reason", "line_type"})
 # Error code -> the kind text for it, filled in with the error's facts (T2.7c).
@@ -72,24 +76,26 @@ def _label(key: str, language: Language) -> str:
     return labels[_COLUMNS.index(language)] if labels else key.replace("_", " ")
 
 
-def _value(value: Any) -> str:
-    return str(value).replace("_", " ")
+def _value(key: str, value: Any, language: Language) -> str:
+    """Amounts and dates are already shown in the tool text (T2.9); codes get their name."""
+    return code_name(value, language) if key in _CODE_KEYS else str(value)
 
 
 def _item(item: Any, language: Language) -> str:
-    """One list item on one line, e.g. "- annual: days entitled 14, days left 0"."""
+    """One list item on one line, e.g. "- Annual leave: days entitled 14, days left 0"."""
     if not isinstance(item, dict):
-        return f"- {_value(item)}"
-    name = next((item[key] for key in _NAME_KEYS if key in item), None)
+        return f"- {item}"
+    name_key = next((key for key in _NAME_KEYS if key in item), "")
     facts = []
     for key, value in item.items():
-        if key in _SKIPPED or key in _NAME_KEYS or value is None:
+        if key in _SKIPPED or key == name_key or value is None:
             continue
-        facts.append(
-            _value(value) if key == "amount" else f"{_label(key, language)} {_value(value)}"
-        )
+        shown = _value(key, value, language)
+        facts.append(shown if key == "amount" else f"{_label(key, language)} {shown}")
     text = ", ".join(facts)
-    return f"- {_value(name)}: {text}" if name is not None else f"- {text}"
+    if not name_key:
+        return f"- {text}"
+    return f"- {_value(name_key, item[name_key], language)}: {text}"
 
 
 def _lines(data: Any, language: Language) -> list[str]:
@@ -103,7 +109,7 @@ def _lines(data: Any, language: Language) -> list[str]:
             lines.append(f"{_label(key, language)}:")
             lines.extend(_item(item, language) for item in value)
         else:
-            lines.append(f"{_label(key, language)}: {_value(value)}")
+            lines.append(f"{_label(key, language)}: {_value(key, value, language)}")
     return lines
 
 
